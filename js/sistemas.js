@@ -1073,7 +1073,21 @@
     return o;
   }
 
-  const api = { lista: lista, obter: obter, ler: ler, modificador: modificador, iniciativaDaFicha: iniciativaDaFicha, rolagemDaFicha: rolagemDaFicha, recursosDaFicha: recursosDaFicha };
+  // Como se chega aos atributos na criação. Só entra o que é regra conhecida do jogo; nos outros a pessoa ajusta à mão.
+  // livre: os valores podem ir para o atributo que a pessoa quiser. Sem isso, cada valor já nasce no seu atributo.
+  function criacao(sistemaId) {
+    const igual = function (n) { return n; };
+    switch (sistemaId) {
+      case 'dnd5e': return { padroes: [15, 14, 13, 12, 10, 8], sorteio: '4d6kh3', livre: true, converter: igual, rotulo: 'Sortear 4d6', nota: 'Os valores padrão já estão no que a classe mais usa. Se a mesa preferir, sorteie: cada um soma os três maiores de 4d6. Depois acrescente os bônus do antecedente.' };
+      case 'olddragon2': return { sorteio: '3d6', livre: false, converter: igual, rotulo: 'Sortear 3d6', nota: 'Um sorteio de 3d6 para cada atributo, na ordem.' };
+      case 'coc7e': return { sorteio: { for: '3d6*5', con: '3d6*5', tam: '(2d6+6)*5', des: '3d6*5', apa: '3d6*5', int: '(2d6+6)*5', pod: '3d6*5', edu: '(2d6+6)*5' }, livre: false, converter: igual, rotulo: 'Sortear', nota: '3d6 vezes 5; Tamanho, Inteligência e Educação usam 2d6+6 vezes 5.' };
+      case 'mork_borg': return { sorteio: '3d6', livre: false, converter: function (n) { return n <= 4 ? -3 : n <= 6 ? -2 : n <= 8 ? -1 : n <= 12 ? 0 : n <= 14 ? 1 : n <= 16 ? 2 : 3; }, rotulo: 'Sortear 3d6', nota: 'O resultado de 3d6 vira um valor de -3 a +3.' };
+      case 'savage_worlds': return { passo: 2 };
+      default: return null;
+    }
+  }
+
+  const api = { criacao: criacao, lista: lista, obter: obter, ler: ler, modificador: modificador, iniciativaDaFicha: iniciativaDaFicha, rolagemDaFicha: rolagemDaFicha, recursosDaFicha: recursosDaFicha };
 
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else raiz.Sistemas = api;

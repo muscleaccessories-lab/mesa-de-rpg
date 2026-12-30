@@ -35,7 +35,7 @@ const passos = []; const ok = (t) => { passos.push(t); console.log('ok  ' + t); 
   await foto(ana, '04-mesa-iphone'); await Promise.all([semLateral(ana), semLateral(M)]);
 
   // ---- fichas
-  const criar = async (p, n) => { await tocar(p, '#abas [data-aba=ficha]'); await tocar(p, 'text=Criar personagem'); await p.fill('dialog input', n); await tocar(p, 'dialog >> text=Criar ficha'); await p.waitForSelector('.ficha-nome'); };
+  const criar = async (p, n) => { await tocar(p, '#abas [data-aba=ficha]'); await tocar(p, 'text=Criar personagem'); await p.fill('dialog input', n); await tocar(p, 'dialog >> text=Criar já'); await p.waitForFunction((n) => window.__tavola.S.visao.mapa.pecas.some((q) => q.nome === n && q.boneco), n); await tocar(p, '#abas [data-aba=ficha]'); await p.waitForSelector('.ficha-nome'); };
   await Promise.all([criar(ana, 'Lira'), criar(beto, 'Brok'), criar(caio, 'Cael')]);
   const ed = async (p, rot, v) => { await p.fill(`#pFicha [aria-label="${rot}"]`, String(v)); await p.keyboard.press('Tab'); };
   await ed(ana, 'Resumo', 'Elfa ladina, nível 3'); await ed(ana, 'Destreza', 17); await ana.waitForFunction(() => Object.values(window.__tavola.S.visao.fichas).some((f) => f.nome === 'Lira' && f.atributos.des === 17 && f.resumo));
@@ -45,9 +45,9 @@ const passos = []; const ok = (t) => { passos.push(t); console.log('ok  ' + t); 
 
   // ---- inventário
   await tocar(ana, 'text=Inventário'); await tocar(ana, 'text=Novo item'); await ana.fill('dialog input >> nth=0', 'Adaga'); await ana.fill('dialog input >> nth=1', '3'); await ana.fill('dialog input >> nth=2', '0,5'); await tocar(ana, 'dialog >> text=Salvar');
-  await ana.waitForSelector('.item'); await tocar(ana, '[aria-label="Mais um Adaga"]'); await ana.waitForFunction(() => document.querySelector('.item .contador span').textContent === '4');
-  await tocar(ana, '.item-abre'); await tocar(ana, 'text=Entregar a outro personagem'); await ana.selectOption('dialog select', { label: 'Brok' }); await tocar(ana, 'dialog .folha-pe >> text=Entregar');
-  await beto.waitForFunction(() => Object.values(window.__tavola.S.visao.fichas).some((f) => f.nome === 'Brok' && f.inventario[0] && f.inventario[0].nome === 'Adaga')); await foto(ana, '06-inventario'); ok('inventário: criar, somar e entregar a outro personagem');
+  await ana.waitForSelector('.item'); await tocar(ana, '[aria-label="Mais um Adaga"]'); await ana.waitForFunction(() => [...document.querySelectorAll('.item')].some((e) => /Adaga/.test(e.textContent) && e.querySelector('.contador span').textContent === '4'));
+  await tocar(ana, ana.locator('.item', { hasText: 'Adaga' }).locator('.item-abre')); await tocar(ana, 'text=Entregar a outro personagem'); await ana.selectOption('dialog select', { label: 'Brok' }); await tocar(ana, 'dialog .folha-pe >> text=Entregar');
+  await beto.waitForFunction(() => Object.values(window.__tavola.S.visao.fichas).some((f) => f.nome === 'Brok' && f.inventario.some((i) => i.nome === 'Adaga'))); await foto(ana, '06-inventario'); ok('inventário: criar, somar e entregar a outro personagem');
 
   // ---- chat geral, particular e anexos
   const irChat = async (p, canal) => { if (await p.locator('#abas [data-aba=chat]:not(.ativa)').count()) await tocar(p, '#abas [data-aba=chat]'); await tocar(p, p.locator('.canal', { hasText: canal })); };
@@ -71,6 +71,7 @@ const passos = []; const ok = (t) => { passos.push(t); console.log('ok  ' + t); 
   assert.equal(await caio.evaluate(() => window.__tavola.S.mensagens.filter((m) => m.tipo === 'rolagem').length), 1); ok(`dados: todos veem ${1} rolagem; a escondida (${priv.res.expr}) só o mestre`);
 
   // ---- mapa, combate e turnos
+  await M.evaluate(async () => { const S = window.__tavola.S; for (const p of S.visao.mapa.pecas) await S.pedir({ a: 'peca.apagar', id: p.id }); });
   for (const p of [ana, beto]) { await tocar(p, '#abas [data-aba=ficha]'); await tocar(p, 'text=Pôr no mapa'); await p.waitForSelector('#mapa'); }
   await tocar(M, '#abas [data-aba=mestre]'); await foto(M, '13-escudo'); await semLateral(M); await tocar(M, '.f-pedra'); await tocar(M, 'text=Nova peça'); await M.fill('dialog input >> nth=0', 'Goblin'); await M.fill('dialog input[inputmode=numeric]', '3'); await tocar(M, 'dialog .folha-pe button');
   await M.waitForFunction(() => window.__tavola.S.visao.mapa.pecas.length === 5); assert.equal(await ana.evaluate(() => window.__tavola.S.visao.mapa.pecas.length), 2); ok('goblins escondidos não chegam aos jogadores');

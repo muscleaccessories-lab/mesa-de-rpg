@@ -15,7 +15,7 @@ const fotos = process.argv.includes('--fotos') ? process.argv[process.argv.index
 
   const umSistema = async (sid) => {
     const s = Sistemas.obter(sid), p = await mestre(sid);
-    await tocar(p, '#abas [data-aba=ficha]'); await tocar(p, 'text=Nova ficha'); await p.fill('dialog input', 'Teste'); await tocar(p, 'dialog >> text=Criar ficha'); await p.waitForSelector('.ficha-nome'); await inteira(p, sid + ' ficha');
+    await tocar(p, '#abas [data-aba=ficha]'); await tocar(p, 'text=Nova ficha'); await p.fill('dialog input', 'Teste'); await inteira(p, sid + ' classes'); await tocar(p, 'dialog >> text=Montar visual'); await inteira(p, sid + ' visual'); await tocar(p, 'dialog >> text=Continuar'); await inteira(p, sid + ' atributos'); if ((Sistemas.criacao(sid) || {}).sorteio) { await tocar(p, 'dialog .botoes button >> text=Sortear'); await p.waitForSelector('.recado >> text=Atributos sorteados'); } await tocar(p, 'dialog >> text=Criar ficha'); await p.waitForSelector('.ficha-nome'); await inteira(p, sid + ' ficha');
     if (fotos) await p.screenshot({ path: path.join(fotos, 'sis-' + sid + '.png'), fullPage: false });
     for (const [tipo, l] of [['atributo', s.ficha.atributos], ['pericia', s.ficha.pericias]]) {
       if (!l.length) continue; const x = l[0], q = await n(p);
@@ -30,7 +30,7 @@ const fotos = process.argv.includes('--fotos') ? process.argv[process.argv.index
 
   const acertos = async () => {
     const M = await mestre('dnd5e'), cod = await M.evaluate(() => window.__tavola.S.mesa.e.codigo), A = await abrir('Ana', W, devices['iPhone 13'], '#' + cod); A.toque = true;
-    await A.fill('#seuNome', 'Ana'); await tocar(A, 'text=Sentar à mesa'); await A.waitForFunction(() => window.__tavola.S && window.__tavola.S.visao); await tocar(A, '#abas [data-aba=ficha]'); await tocar(A, 'text=Criar personagem'); await A.fill('dialog input', 'Lira'); await tocar(A, 'dialog >> text=Criar ficha'); await A.waitForSelector('.ficha-nome');
+    await A.fill('#seuNome', 'Ana'); await tocar(A, 'text=Sentar à mesa'); await A.waitForFunction(() => window.__tavola.S && window.__tavola.S.visao); await tocar(A, '#abas [data-aba=ficha]'); await tocar(A, 'text=Criar personagem'); await A.fill('dialog input', 'Lira'); await tocar(A, 'dialog >> text=Criar já'); await A.waitForFunction(() => window.__tavola.S.visao.mapa.pecas.length === 1); await tocar(A, '#abas [data-aba=ficha]'); await A.waitForSelector('.ficha-nome');
     const pv = () => M.evaluate(() => Object.values(window.__tavola.S.visao.fichas)[0].recursos.pv.v);
     for (let i = 0; i < 4; i++) await tocar(A, '[aria-label="Diminuir Pontos de vida"]'); await M.waitForFunction(() => Object.values(window.__tavola.S.visao.fichas)[0].recursos.pv.v === 6); assert.equal(await pv(), 6); console.log('\nok  quatro toques rápidos tiram quatro pontos');
     // sem contato: o que foi escrito não se perde

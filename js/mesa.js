@@ -3,6 +3,7 @@
 (function (raiz) {
   "use strict";
   const Dados = raiz.Dados || (typeof require === "function" ? require("./dados.js") : null);
+  const Boneco = raiz.Boneco || (typeof require === "function" ? require("./boneco.js") : null);
   const Sistemas = raiz.Sistemas || (typeof require === "function" ? require("./sistemas.js") : null);
 
   const MAX_JOGADORES = 6;
@@ -62,7 +63,7 @@
   function novaFicha(sistemaId, dono, nome) {
     const m = Sistemas.obter(sistemaId).ficha;
     const f = {
-      id: id(), dono, nome: texto(nome, 40).trim() || "Sem nome", sistemaId, retrato: null, resumo: "",
+      id: id(), dono, nome: texto(nome, 40).trim() || "Sem nome", sistemaId, retrato: null, boneco: null, resumo: "",
       atributos: {}, pericias: {}, recursos: {}, outros: {}, extras: [], condicoes: [], inventario: [], moedas: "", notas: "",
     };
     for (const a of m.atributos) f.atributos[a.id] = a.padrao == null ? 0 : a.padrao;
@@ -161,7 +162,7 @@
         if (mestre || f.dono === quem) fichas[f.id] = f;
         else if (f.dono !== "mestre") {
           const barra = Sistemas.obter(f.sistemaId).ficha.recursos.find((r) => r.tipo === "barra");
-          fichas[f.id] = { id: f.id, dono: f.dono, nome: f.nome, retrato: f.retrato, resumo: f.resumo, condicoes: f.condicoes, sistemaId: f.sistemaId, publica: true,
+          fichas[f.id] = { id: f.id, dono: f.dono, nome: f.nome, retrato: f.retrato, boneco: f.boneco || null, resumo: f.resumo, condicoes: f.condicoes, sistemaId: f.sistemaId, publica: true,
             barra: barra ? { nome: barra.nome, ...f.recursos[barra.id] } : null };
         }
       }
@@ -170,7 +171,7 @@
         const f = p.fid && e.fichas[p.fid];
         const r = { ...p, dono: f ? f.dono : null };
         if (f) {
-          r.retrato = f.retrato; r.condicoes = f.condicoes;
+          r.retrato = f.retrato; r.boneco = f.boneco || null; r.condicoes = f.condicoes;
           const b = Sistemas.obter(f.sistemaId).ficha.recursos.find((x) => x.tipo === "barra");
           if (b && (mestre || f.dono !== "mestre" || p.mostrarVida)) r.vida = { ...f.recursos[b.id] };
         }
@@ -277,11 +278,29 @@
     },
     "ficha.nova"(quem, a) {
       const dono = quem === "mestre" ? (a.dono && this.e.jogadores[a.dono] ? a.dono : "mestre") : quem;
+      // Pedido repetido (o mestre demorou e a pessoa tocou de novo) devolve a ficha que já nasceu, sem criar outra.
+      const pedido = typeof a.pedido === "string" && /^[\w-]{6,40}$/.test(a.pedido) ? `${quem}:${a.pedido}` : null, ja = pedido && Object.values(this.e.fichas).find((f) => f.pedido === pedido);
+      if (ja) return [{ tipo: "fichaNova", para: quem, fid: ja.id, pedido: a.pedido }];
       const minhas = Object.values(this.e.fichas).filter((f) => f.dono === dono).length;
       if (minhas >= (dono === "mestre" ? 200 : 6)) recusar("Limite de fichas atingido.");
       const f = novaFicha(this.e.sistemaId, dono, a.nome);
+      // O criador de personagem manda tudo de uma vez: miniatura, resumo, atributos e os itens que ela carrega.
+      if (pedido) f.pedido = pedido;
+      f.boneco = Boneco.limpar(a.boneco); f.resumo = texto(a.resumo, 120);
+      if (a.atributos && typeof a.atributos === "object") for (const x of Sistemas.obter(f.sistemaId).ficha.atributos) if (tem(a.atributos, x.id)) f.atributos[x.id] = numero(a.atributos[x.id], x.min == null ? -9999 : x.min, x.max == null ? 9999 : x.max, f.atributos[x.id]);
+      if (a.outros && typeof a.outros === "object") for (const o of Sistemas.obter(f.sistemaId).ficha.outros) if (o.tipo !== "numero" && tem(a.outros, o.id)) f.outros[o.id] = texto(a.outros[o.id], 120);
+      for (const n of Array.isArray(a.itens) ? a.itens.slice(0, 8) : []) { const nome = texto(n, 80).trim(); if (nome) f.inventario.push({ id: id(), nome, qtd: 1, peso: 0, desc: "", equipado: true }); }
       this.e.fichas[f.id] = f;
-      return [{ tipo: "fichaNova", para: quem, fid: f.id }];
+      return [{ tipo: "fichaNova", para: quem, fid: f.id, pedido: pedido ? a.pedido : undefined }];
+    },
+    // O sorteio acontece aqui, no aparelho do mestre, e a mesa vê o resultado: ninguém refaz escondido até sair um valor bom.
+    "atributos.sortear"(quem) {
+      const s = Sistemas.obter(this.e.sistemaId), c = Sistemas.criacao(s.id);
+      if (!c || !c.sorteio) recusar("Neste sistema os atributos não são sorteados.");
+      const valores = s.ficha.atributos.map((x) => c.converter(Dados.rolar(typeof c.sorteio === "string" ? c.sorteio : c.sorteio[x.id], { rng: this.rng }).total));
+      if (c.livre) valores.sort((x, y) => y - x);
+      this.aviso(`${this.nomeDe(quem)} sorteou atributos: ${valores.join(", ")}.`, quem === "mestre" ? "mestre" : "geral");
+      return [{ tipo: "atributos", para: quem, valores }];
     },
     "ficha.campo"(quem, a) {
       const f = this.ficha(a.fid, quem);
@@ -291,6 +310,7 @@
       else if (parte === "notas") f.notas = texto(a.valor, 20000);
       else if (parte === "moedas") f.moedas = texto(a.valor, 80);
       else if (parte === "retrato") f.retrato = blob(a.valor);
+      else if (parte === "boneco") f.boneco = Boneco.limpar(a.valor);
       else if (parte === "atributos" || parte === "pericias") {
         const c = chave(k);
         if (!tem(f[parte], c)) recusar("Campo inválido.");
@@ -437,7 +457,7 @@
       const f = this.ficha(a.fid, "mestre");
       if (Object.keys(this.e.fichas).length >= 240) recusar("Limite de fichas atingido.");
       const c = JSON.parse(JSON.stringify(f));
-      c.id = id(); c.dono = "mestre"; c.nome = texto(`${f.nome} 2`, 40);
+      delete c.pedido; c.id = id(); c.dono = "mestre"; c.nome = texto(`${f.nome} 2`, 40);
       this.e.fichas[c.id] = c;
     },
     "mapa.config"(_q, a) {
@@ -467,13 +487,14 @@
       const f = a.fid ? this.ficha(a.fid, "mestre") : null, tam = inteiro(a.tam, 1, 5, 1);
       const j = f && this.e.jogadores[f.dono];
       m.pecas.push({ id: id(), fid: f ? f.id : null, nome: texto(a.nome, 40).trim() || (f ? f.nome : "Peça"), cor: cor(a.cor, j ? j.cor : "#4a4f57"), tam,
-        x: inteiro(a.x, 0, m.cols - tam, 0), y: inteiro(a.y, 0, m.lins - tam, 0), oculta: !!a.oculta, mostrarVida: false });
+        x: inteiro(a.x, 0, m.cols - tam, 0), y: inteiro(a.y, 0, m.lins - tam, 0), oculta: !!a.oculta, mostrarVida: false, boneco: f ? null : Boneco.limpar(a.boneco) });
     },
     "peca.editar"(_q, a) {
       const m = this.e.mapa, p = m.pecas.find((x) => x.id === a.id);
       if (!p) recusar("Essa peça não está mais no mapa.");
       if (a.nome != null) p.nome = texto(a.nome, 40).trim() || p.nome;
       if (a.cor != null) p.cor = cor(a.cor, p.cor);
+      if (a.boneco !== undefined && !p.fid) p.boneco = Boneco.limpar(a.boneco);
       if (a.oculta != null) p.oculta = !!a.oculta;
       if (a.mostrarVida != null) p.mostrarVida = !!a.mostrarVida;
       if (a.tam != null) { p.tam = inteiro(a.tam, 1, 5, 1); p.x = Math.min(p.x, m.cols - p.tam); p.y = Math.min(p.y, m.lins - p.tam); }

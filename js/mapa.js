@@ -12,11 +12,13 @@
     madeira: { cor: "#a9754a", manchas: ["#9c6a41", "#b58057", "#8f5f39"], linha: "rgba(48,26,10,.4)", tabuas: true },
   };
 
+  const PARADO = raiz.matchMedia("(prefers-reduced-motion: reduce)");
+
   class Mapa {
     constructor(canvas, op) {
       this.c = canvas; this.x = canvas.getContext("2d"); this.op = op;
       this.m = null; this.esc = 1; this.ox = 0; this.oy = 0; this.dedos = new Map(); this.fer = "mover";
-      this.imgs = new Map(); this.pontos = []; this.pintadas = new Map(); this.sujo = false; this.encaixado = false;
+      this.imgs = new Map(); this.pontos = []; this.pintadas = new Map(); this.sujo = false; this.encaixado = false; this.anima = new Map();
       this.eventos();
       new ResizeObserver(() => { const antes = this.w; this.ajustar(); if (!this.encaixado || !antes) this.chegar(); this.pedir(); }).observe(canvas);
     }
@@ -27,12 +29,33 @@
     }
     dados(m, info) {
       const mudou = !this.m || this.m.cols !== m.cols || this.m.lins !== m.lins;
+      if (!mudou && !PARADO.matches && !document.hidden) this.reparar(this.m.pecas, m.pecas);
       this.m = m; this.info = info;
       const ch = [m.fundo, m.imagem, m.cols, m.lins, m.grade].join("|");
       if (ch !== this.chBase) { this.chBase = ch; this.base = null; }
       if (mudou) this.chegar();
+      if (this.esperada) this.focarQuando(this.esperada);
       this.pedir();
     }
+    // Peça que mudou de casa vai aos pulinhos até lá; peça nova cai na mesa.
+    reparar(antes, agora) {
+      const era = new Map(antes.map((p) => [p.id, p])), t = performance.now();
+      for (const p of agora) {
+        const a = era.get(p.id);
+        if (!a) this.anima.set(p.id, { t, dura: 420, cai: true });
+        else if (a.x !== p.x || a.y !== p.y) { const casas = Math.max(Math.abs(a.x - p.x), Math.abs(a.y - p.y)); this.anima.set(p.id, { t, dura: Math.min(900, 220 + casas * 90), x: a.x, y: a.y, pulos: Math.min(4, Math.ceil(casas / 2)) }); }
+      }
+    }
+    onde(p, agora) {
+      const a = this.anima.get(p.id); if (!a) return { x: p.x, y: p.y, alto: 0 };
+      const k = (agora - a.t) / a.dura; if (k >= 1) { this.anima.delete(p.id); return { x: p.x, y: p.y, alto: 0 }; }
+      if (a.cai) return { x: p.x, y: p.y, alto: k < 0.6 ? 2.2 * (1 - (k / 0.6) ** 2) : 0.22 * Math.sin((k - 0.6) / 0.4 * Math.PI) };
+      const e = k < 0.5 ? 2 * k * k : 1 - (2 - 2 * k) ** 2 / 2;
+      return { x: a.x + (p.x - a.x) * e, y: a.y + (p.y - a.y) * e, alto: 0.3 * Math.abs(Math.sin(k * Math.PI * a.pulos)) };
+    }
+    focar(p) { if (this.esc * C * p.tam < 44) this.esc = 44 / (C * p.tam); this.ox = this.w / 2 - (p.x + p.tam / 2) * C * this.esc; this.oy = this.h / 2 - (p.y + p.tam / 2) * C * this.esc; this.prender(); this.pedir(); }
+    // A peça pode ainda estar a caminho: olha para ela assim que chegar.
+    focarQuando(f) { const p = this.m && this.m.pecas.find(f); if (p) { this.esperada = null; this.focar(p); } else this.esperada = f; }
     // Ao chegar, mostra o mapa inteiro. Se ele ficaria miúdo demais para o dedo, aproxima no meio.
     chegar() { this.encaixar(); if (this.encaixado && this.esc * C < 31) this.zoom(31 / (this.esc * C)); }
     encaixar() {
@@ -114,12 +137,13 @@
         for (let j = j0; j < j1; j++) { let ini = -1; for (let i = i0; i <= i1; i++) { const f = i < i1 && !this.aberta(i, j); if (f && ini < 0) ini = i; if (!f && ini >= 0) { x.fillRect(this.ox + ini * s - 0.4, this.oy + j * s - 0.4, (i - ini) * s + 0.8, s + 0.8); ini = -1; } } }
       };
       if (this.info.mestre) nevoa();
-      const pecas = [...m.pecas].sort((a, b) => b.tam - a.tam || (a.id === this.arr?.id ? 1 : 0));
+      const pecas = [...m.pecas].sort((a, b) => b.tam - a.tam || (a.id === this.arr?.id) - (b.id === this.arr?.id) || a.y - b.y || a.x - b.x), relogio = performance.now(); // quem está mais embaixo fica na frente
       if (!this.info.mestre) nevoa();
       for (const p of pecas) {
         const a = this.arr && this.arr.id === p.id ? this.arr : null;
         if (a) this.fantasma(p, s);
-        this.peca(p, a ? a.x : p.x, a ? a.y : p.y, s, !!a);
+        const o = a ? { x: a.x, y: a.y, alto: 0.18 } : this.onde(p, relogio);
+        this.peca(p, o.x, o.y, s, !!a, o.alto);
       }
       if (this.arr && this.arr.mexeu) this.regua(this.arr.de, [Math.round(this.arr.x) + this.arr.tam / 2, Math.round(this.arr.y) + this.arr.tam / 2], s);
       if (this.med) this.regua(this.med.a, this.med.b, s);
@@ -130,11 +154,13 @@
         x.strokeStyle = q.cor; x.lineWidth = 4; x.globalAlpha = 1 - k; x.beginPath(); x.arc(px, py, 8 + k * 34, 0, 7); x.stroke(); x.globalAlpha = 1;
         x.fillStyle = q.cor; x.beginPath(); x.arc(px, py, 6, 0, 7); x.fill(); this.placa(q.nome, px, py - 24);
       }
-      if (this.pontos.length) this.pedir();
+      for (const [id, a] of this.anima) if (relogio - a.t >= a.dura) this.anima.delete(id); // peça que sumiu no meio do pulo não deixa o mapa redesenhando
+      if (this.pontos.length || this.anima.size) this.pedir();
     }
     fantasma(p, s) { const x = this.x; x.globalAlpha = 0.3; x.fillStyle = p.cor; x.beginPath(); x.arc(this.ox + (p.x + p.tam / 2) * s, this.oy + (p.y + p.tam / 2) * s, s * p.tam * 0.4, 0, 7); x.fill(); x.globalAlpha = 1; }
-    peca(p, gx, gy, s, noAr) {
-      const x = this.x, R = s * p.tam * 0.42, cx = this.ox + (gx + p.tam / 2) * s, cy = this.oy + (gy + p.tam / 2) * s - (noAr ? s * 0.18 : 0);
+    peca(p, gx, gy, s, noAr, alto = 0) {
+      const x = this.x, R = s * p.tam * 0.42, cx = this.ox + (gx + p.tam / 2) * s, chao = this.oy + (gy + p.tam / 2) * s, cy = chao - alto * s;
+      if (p.boneco) return this.miniatura(p, cx, chao, alto * s, s, R, noAr);
       if (cx < -R * 2 || cy < -R * 2 || cx > this.w + R * 2 || cy > this.h + R * 2) return;
       x.save();
       if (p.oculta) x.globalAlpha = 0.5;
@@ -160,6 +186,23 @@
       x.restore();
       if (s > 22 || noAr) this.placa(p.nome, cx, cy + R * 1.0 + 14, Math.max(4, Math.floor(s * p.tam * 1.7 / 7)));
     }
+    // Miniatura em pé na casa: a base na cor do jogador e a figura subindo por cima da casa de trás.
+    miniatura(p, cx, chao, alto, s, R, noAr) {
+      const x = this.x, u = R / 42, pe = chao + R * 0.42, by = pe - alto;
+      if (cx < -R * 2 || chao < -R * 2 || cx > this.w + R * 2 || by - 170 * u > this.h) return;
+      x.save(); if (p.oculta) x.globalAlpha = 0.55;
+      x.fillStyle = "rgba(0,0,0,.3)"; x.beginPath(); x.ellipse(cx + R * 0.08, pe + R * 0.2, R * 1.04, R * 0.36, 0, 0, 7); x.fill();
+      if (this.info.vez && this.info.vez === p.fid) { x.fillStyle = "#ffc23d"; x.beginPath(); x.ellipse(cx, by + R * 0.06, R * 1.24, R * 0.5, 0, 0, 7); x.fill(); x.strokeStyle = "#fff"; x.lineWidth = Math.max(1, R * 0.06); x.stroke(); }
+      const q = raiz.Boneco.QUADROS.inteiro; x.drawImage(raiz.Boneco.imagem(p.boneco, q[3] * u * this.d, { base: p.cor }), cx - (60 - q[0]) * u, by - (148 - q[1]) * u, q[2] * u, q[3] * u);
+      if (p.vida && p.vida.max > 0) {
+        const k = Math.max(0, Math.min(1, p.vida.v / p.vida.max)), l = R * 1.7, a = Math.max(3, R * 0.16), bx = cx - l / 2, y = by + R * 0.46;
+        x.fillStyle = "#1c1512"; x.fillRect(bx - 1.5, y - 1.5, l + 3, a + 3); x.fillStyle = k > 0.5 ? "#4fae4b" : k > 0.25 ? "#e5a51f" : "#d23a2a"; x.fillRect(bx, y, l * k, a);
+      }
+      const nc = (p.condicoes || []).length;
+      if (nc) { const a = cx + R * 0.86, b = by - R * 0.5; x.fillStyle = "#6d3bb5"; x.beginPath(); x.arc(a, b, Math.max(7, R * 0.28), 0, 7); x.fill(); x.fillStyle = "#fff"; x.font = `700 ${Math.max(9, R * 0.34)}px system-ui`; x.textAlign = "center"; x.textBaseline = "middle"; x.fillText(nc, a, b); }
+      x.restore();
+      if (s > 22 || noAr) this.placa(p.nome, cx, by + R * 0.62 + 12, Math.max(4, Math.floor(s * p.tam * 1.7 / 7)));
+    }
     placa(t, cx, cy, max = 24) {
       const x = this.x; x.font = "600 12px system-ui, sans-serif"; t = t.length > max ? t.slice(0, max - 1).trim() + "…" : t;
       const l = x.measureText(t).width + 10; x.fillStyle = "rgba(24,18,14,.82)"; x.beginPath(); x.roundRect ? x.roundRect(cx - l / 2, cy - 9, l, 18, 5) : x.rect(cx - l / 2, cy - 9, l, 18); x.fill();
@@ -174,7 +217,11 @@
     }
     apontar(q) { this.pontos.push({ ...q, t: performance.now() }); this.pedir(); }
 
-    acha(cx, cy) { return [...this.m.pecas].sort((a, b) => a.tam - b.tam).find((p) => Math.hypot(cx - p.x - p.tam / 2, cy - p.y - p.tam / 2) <= Math.max(p.tam * 0.5, 16 / (C * this.esc))); }
+    // Primeiro quem está na casa tocada; depois, o corpo das miniaturas que sobem para a casa de cima.
+    acha(cx, cy) {
+      const l = [...this.m.pecas].sort((a, b) => a.tam - b.tam), corpo = (p) => p.boneco && Math.abs(cx - p.x - p.tam / 2) < p.tam * 0.34 && cy < p.y + p.tam && cy > p.y - p.tam * 0.62;
+      return l.find((p) => Math.hypot(cx - p.x - p.tam / 2, cy - p.y - p.tam / 2) <= Math.max(p.tam * 0.5, 16 / (C * this.esc))) || l.filter(corpo).sort((a, b) => b.y - a.y)[0];
+    }
     pintar(cx, cy) {
       const x = Math.floor(cx), y = Math.floor(cy), g = this.pincel || 1;
       for (let j = -g + 1; j < g; j++) for (let i = -g + 1; i < g; i++) { const a = x + i, b = y + j; if (a >= 0 && b >= 0 && a < this.m.cols && b < this.m.lins) this.pintadas.set(`${a},${b}`, this.fer === "abrir"); }

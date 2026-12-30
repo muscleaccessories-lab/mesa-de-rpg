@@ -148,4 +148,42 @@ t("iniciativa: uma vez por jogador, cartas novas por rodada e ordem por grupos",
   m.aplicar("b", { a: "turno.iniciativa", fid: g, vars: { alvo: 0 } }); m.aplicar("mestre", { a: "turno.iniciativa", fid: o }); m.aplicar("a", { a: "turno.iniciativa", fid: f, vars: { alvo: 20 } });
   assert.deepEqual(m.e.turnos.ordem.map((x) => x.nome), ["Passa", "Orc", "Falha"]);
 });
+const Boneco = require("../js/boneco.js");
+t("personagem nasce com visual, atributos e itens, e nada fora do catálogo entra", () => {
+  const m = nova(), veneno = JSON.parse('{"classe":"__proto__","especie":"constructor","arma":"<img src=x>","roupa":["placas"],"pele":"red;x","cor1":"#ABCDEF","lixo":{"a":1},"cabelo":7}');
+  const fid = m.aplicar("a", { a: "ficha.nova", nome: "Lira", boneco: { ...Boneco.padrao("mago"), especie: "elfo" }, resumo: "Elfa, Maga", atributos: { int: 99, for: "8", inventado: 5, des: "x" }, outros: { classe: "Mago", ca: "30", outro: "x" }, itens: ["Cajado", " ", 5, { a: 1 }] })[0].fid, f = m.e.fichas[fid];
+  assert.deepEqual([f.boneco.classe, f.boneco.especie, f.resumo, f.atributos.int, f.atributos.for, f.atributos.des, f.outros.classe, f.outros.ca], ["mago", "elfo", "Elfa, Maga", 30, 8, 10, "Mago", ""]);
+  assert(!("inventado" in f.atributos) && !("outro" in f.outros)); assert.equal(f.inventario[0].nome, "Cajado"); assert(f.inventario[0].equipado);
+  m.aplicar("a", { a: "ficha.campo", fid, campo: ["boneco"], valor: veneno }); const b = m.e.fichas[fid].boneco;
+  assert.deepEqual(Object.keys(b).sort(), Object.keys(Boneco.padrao("guerreiro")).sort()); assert.deepEqual([b.classe, b.especie, b.arma, b.cor1], ["guerreiro", "humano", "espada", "#abcdef"]); assert.match(b.pele, /^#[0-9a-f]{6}$/);
+  recusa(() => m.aplicar("b", { a: "ficha.campo", fid, campo: ["boneco"], valor: null }), /./);
+  m.aplicar("a", { a: "ficha.campo", fid, campo: ["boneco"], valor: null }); assert.equal(m.e.fichas[fid].boneco, null);
+});
+t("o mesmo pedido de personagem não cria dois", () => {
+  const m = nova(), p = { a: "ficha.nova", nome: "Lira", pedido: "abc-123-def" }, [x] = m.aplicar("a", p), [y] = m.aplicar("a", p); assert.equal(x.fid, y.fid); assert.equal(y.pedido, p.pedido); assert.equal(Object.keys(m.e.fichas).length, 1);
+  assert.notEqual(m.aplicar("b", p)[0].fid, x.fid); m.aplicar("mestre", { a: "ficha.copiar", fid: x.fid }); assert.equal(Object.values(m.e.fichas).filter((f) => f.pedido === "a:abc-123-def").length, 1); assert(!JSON.stringify(m.visao("b").fichas[x.fid]).includes("abc-123"));
+  for (const ruim of [7, { a: 1 }, "x", "a b c d e f g"]) { const n = Object.keys(m.e.fichas).length; m.aplicar("mestre", { a: "ficha.nova", nome: "N", pedido: ruim }); m.aplicar("mestre", { a: "ficha.nova", nome: "N", pedido: ruim }); assert.equal(Object.keys(m.e.fichas).length, n + 2); }
+});
+t("a miniatura aparece para a mesa, a do mestre escondida não", () => {
+  const m = nova(), criar = (q, nome, classe) => m.aplicar(q, { a: "ficha.nova", nome, boneco: Boneco.padrao(classe) })[0].fid, l = criar("a", "Lira", "mago"), o = criar("mestre", "Orc", "barbaro");
+  m.aplicar("a", { a: "peca.minha", fid: l, x: 1, y: 1 }); m.aplicar("mestre", { a: "peca.nova", fid: o, x: 3, y: 3, oculta: true }); m.aplicar("mestre", { a: "peca.nova", nome: "Baú", x: 5, y: 5, boneco: { classe: "monge" } });
+  const v = m.visao("b"); assert.equal(v.fichas[l].boneco.classe, "mago"); assert(v.fichas[l].publica && !v.fichas[l].atributos); assert.deepEqual(v.mapa.pecas.map((p) => p.boneco.classe), ["mago", "monge"]); assert(!JSON.stringify(v).includes("barbaro"));
+  const bau = m.e.mapa.pecas[2]; recusa(() => m.aplicar("b", { a: "peca.editar", id: bau.id, boneco: null }), /./); m.aplicar("mestre", { a: "peca.editar", id: bau.id, boneco: null }); assert.equal(bau.boneco, null);
+  // mesa guardada antes das miniaturas continua abrindo
+  delete m.e.fichas[l].boneco; for (const p of m.e.mapa.pecas) delete p.boneco; const velha = new Mesa(JSON.parse(JSON.stringify(m.e))); assert.equal(velha.visao("b").mapa.pecas[0].boneco, null); assert.equal(velha.visao("a").fichas[l].boneco || null, null);
+});
+t("atributos sorteados pela mesa, na frente de todos", () => {
+  for (const [s, min, max] of [["dnd5e", 3, 18], ["olddragon2", 3, 18], ["coc7e", 15, 90], ["mork_borg", -3, 3]]) for (let i = 0; i < 40; i++) {
+    const m = nova(s), [ev] = m.aplicar("a", { a: "atributos.sortear" }), l = Sistemas.obter(s).ficha.atributos;
+    assert.deepEqual([ev.tipo, ev.para, ev.valores.length], ["atributos", "a", l.length]); for (const v of ev.valores) assert(v >= min && v <= max, s + " " + v);
+    if (s === "coc7e") { assert(ev.valores.every((v) => v % 5 === 0)); assert(ev.valores[l.findIndex((x) => x.id === "tam")] >= 40); }
+    const ult = m.mensagens("b").pop(); assert.match(ult.texto, /^Ana sorteou atributos/);
+  }
+  recusa(() => nova("fate_core").aplicar("a", { a: "atributos.sortear" }), /não são sorteados/);
+  const m = nova(); m.aplicar("mestre", { a: "atributos.sortear" }); assert(!JSON.stringify(m.mensagens("a")).includes("sorteou"));
+});
+t("toda classe só usa peças que existem, em todos os sistemas", () => {
+  for (const [id, c] of Object.entries(Boneco.CLASSES)) { for (const k of ["roupa", "cabeca", "arma", "outra", "costas", "efeito"]) for (const p of c[k]) assert(p in Boneco.PECAS[k], `${id} ${k} ${p}`); assert.deepEqual([...c.ordem].sort(), ["car", "con", "des", "for", "int", "sab"]); assert.deepEqual(Boneco.limpar(Boneco.padrao(id)), Boneco.padrao(id)); for (let i = 0; i < 30; i++) { const b = Boneco.sortear(id); assert.deepEqual(Boneco.limpar(b), b); } }
+  for (const s of Sistemas.lista) { const l = Boneco.classesDe(s.id); assert(l.length > 2, s.id); assert.equal(new Set(l.map((x) => x.id)).size, l.length, s.id); for (const x of l) assert(x.nome && Boneco.CLASSES[x.id], s.id); }
+});
 console.log(`mesa: ${n} testes passaram`);

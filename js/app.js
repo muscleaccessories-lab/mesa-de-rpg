@@ -27,6 +27,7 @@
     abrir: "M2.500 12S6 5.500 12 5.500 21.500 12 21.500 12 18 18.500 12 18.500 2.500 12 2.500 12zM12 9.300a2.700 2.700 0 1 1 0 5.400 2.700 2.700 0 0 1 0-5.400", cobrir: "M7 18h10.500a4 4 0 0 0 .5-7.900 6 6 0 0 0-11.500-1.300A4.700 4.700 0 0 0 7 18z",
     medir: "M3 16 16 3l5 5L8 21zM7 12l2 2M10 9l2 2M13 6l2 2", apontar: "M12 21s-6.500-6-6.500-11a6.500 6.500 0 0 1 13 0c0 5-6.500 11-6.500 11zM12 7.700a2.300 2.300 0 1 1 0 4.600 2.300 2.300 0 0 1 0-4.600", encaixar: "M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5",
     fechar: "M6 6l12 12M18 6 6 18", mais: "M12 5v14M5 12h14", menos: "M5 12h14", lixo: "M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13", editar: "M4 20l1-4.500L16 4.500 19.500 8 8.500 19z", dar: "M4 12h13M12 7l5 5-5 5M20 5v14", tocar: "M7 4.500v15l12-7.500z", pausar: "M8 5v14M16 5v14", baixar: "M12 4v11M7.500 11 12 15.500 16.500 11M5 20h14",
+    trocar: "M8 4v16M8 4 4.500 7.500M8 4l3.500 3.500M16 20V4M16 20l-3.500-3.500M16 20l3.500-3.500", foto: "M4 7h4l1.500-2.500h5L16 7h4v12H4zM12 9.500a3.300 3.300 0 1 1 0 6.600 3.300 3.300 0 0 1 0-6.600",
     seta: "M9 5l7 7-7 7", volta: "M15 5l-7 7 7 7", olho: "M2.500 12S6 5.500 12 5.500 21.500 12 21.500 12", cadeado: "M6 11h12v9H6zM8.500 11V8a3.500 3.500 0 0 1 7 0v3", carta: "M7 3h10v18H7zM12 9.500l2 2.500-2 2.500-2-2.500z",
   };
   function ico(n) { const s = document.createElementNS("http://www.w3.org/2000/svg", "svg"); s.setAttribute("viewBox", "0 0 24 24"); s.setAttribute("class", "ico"); s.setAttribute("aria-hidden", "true"); const p = document.createElementNS("http://www.w3.org/2000/svg", "path"); p.setAttribute("d", TRACOS[n]); s.append(p); return s; }
@@ -52,7 +53,8 @@
     const fechar = () => { if (d.open) d.close(); };
     d.append(...[h("div", { class: "folha-topo" }, h("h2", {}, titulo), btIco("fechar", "Fechar", fechar)), h("div", { class: "folha-corpo" }, corpo),
       acoes.length ? h("div", { class: "folha-pe" }, acoes.map((a) => bt(a.t, async (e) => { const b = e.currentTarget; if (b.disabled) return; b.disabled = true; try { if (a.f && (await a.f()) === false) return; fechar(); } finally { b.disabled = false; } }, { class: a.c || "" }))) : null].filter(Boolean));
-    d.addEventListener("click", (e) => { if (e.target === d) fechar(); });
+    let fora = false; d.addEventListener("pointerdown", (e) => { fora = e.target === d; });
+    d.addEventListener("click", (e) => { if (e.target === d && fora) fechar(); }); // o toque que abriu a folha não pode fechá-la
     d.addEventListener("close", () => { d.remove(); if (p.aoFechar) p.aoFechar(); });
     d.tabIndex = -1; document.body.append(d); d.showModal(); d.focus(); d.fechar = fechar; return d;
   }
@@ -119,8 +121,10 @@
   const minhas = () => Object.values(V().fichas).filter((f) => !f.publica && (S.mestre || f.dono === S.quem));
   const daVez = () => { const t = V().turnos; return t.ativo ? t.ordem.find((o) => o.id === t.vez) : null; };
   const ehMinhaVez = () => { const o = daVez(); return !!(o && o.fid && V().fichas[o.fid] && V().fichas[o.fid].dono === S.quem); };
-  function foto(nome, cor, retrato, classe = "") {
+  // Rosto de alguém na mesa: a foto escolhida, senão a miniatura, senão as iniciais.
+  function foto(nome, cor, { retrato, boneco } = {}, classe = "") {
     const e = h("span", { class: "foto " + classe, estilo: { background: cor } }, iniciais(nome));
+    if (!retrato && boneco) { const m = Boneco.imagem(boneco, 128, { quadro: "rosto" }), c = h("canvas", { width: m.width, height: m.height, "aria-hidden": "true" }); c.getContext("2d").drawImage(m, 0, 0); e.replaceChildren(c); }
     if (retrato) S.arquivo(retrato).then((a) => { if (a.imagem) e.replaceChildren(h("img", { src: a.url, alt: "" })); }, () => {});
     return e;
   }
@@ -259,7 +263,15 @@
   function evento(ev, autor) {
     if (ev.tipo === "efeito") Som.efeito(ev.nome);
     if (ev.tipo === "apontar") mapa.apontar(ev);
-    if (ev.tipo === "fichaNova") { ui.fid = ev.fid; ui.parteFicha = "ficha"; if (!S.mestre || autor === "mestre") { aba("ficha"); pintar("ficha"); } }
+    if (ev.tipo === "atributos" && ui.aoSortear) ui.aoSortear(ev.valores);
+    if (ev.tipo === "fichaNova") {
+      const c = ui.criando && ev.pedido === ui.criando.pedido ? ui.criando : null;
+      if (!c && ev.pedido && ev.pedido === ui.criado) return; // resposta repetida do mesmo personagem
+      if (c) { ui.criando = null; ui.criado = ev.pedido; c.pronto(); }
+      ui.fid = ev.fid; ui.parteFicha = "ficha";
+      if (c && c.mapa && !S.mestre) { aba("mesa"); pedir({ a: "peca.minha", fid: ev.fid, ...mapa.centroLivre() }).then((ok) => { if (!ok) return aba("ficha"); recado("Seu personagem está no tabuleiro. Arraste para andar."); mapa.focarQuando((p) => p.fid === ev.fid); }); }
+      else if (!S.mestre || autor === "mestre") { aba("ficha"); pintar("ficha"); }
+    }
   }
 
   // ---------- rolagens novas viram dados na mesa ----------
@@ -313,12 +325,12 @@
   addEventListener("resize", () => { desenharCapa(); });
 
   // ---------- mesa: lugares, iniciativa, ferramentas ----------
-  parte("lugares", "lugares", () => JSON.stringify([V().mesa, S.situacao(), Object.values(V().fichas).map((f) => [f.id, f.dono, f.nome, f.retrato, f.barra, f.publica ? 0 : f.recursos]), S.mestre && V().mesa.jogadores.map((j) => S.direto(j.id))]), () => {
+  parte("lugares", "lugares", () => JSON.stringify([V().mesa, S.situacao(), Object.values(V().fichas).map((f) => [f.id, f.dono, f.nome, f.retrato, f.boneco, f.barra, f.publica ? 0 : f.recursos]), S.mestre && V().mesa.jogadores.map((j) => S.direto(j.id))]), () => {
     const s = S.situacao(), v = V();
     return [h("div", { class: "nome-mesa" }, h("b", {}, v.mesa.nome), h("small", { class: s.ok ? "" : "fora" }, s.ok ? sis().nome.replace(/\s*\(.*\)/, "") : s.texto)),
       h("div", { class: "cadeiras" }, v.mesa.jogadores.map((j) => {
         const f = Object.values(v.fichas).find((x) => x.dono === j.id), b = f && barraDe(f);
-        return h("button", { type: "button", class: "cadeira" + (j.online ? "" : " vazia"), title: `${j.nome}${j.online ? "" : ", fora do ar"}`, "aria-label": `${j.nome}${f ? ", " + f.nome : ""}${j.online ? "" : ", fora do ar"}`, onclick: () => verJogador(j.id) }, foto(f ? f.nome : j.nome, j.cor, f && f.retrato), b && b.max > 0 ? h("i", { class: "vida" }, h("i", { estilo: { width: Math.max(0, Math.min(100, b.v / b.max * 100)) + "%" } })) : null, h("span", {}, j.nome));
+        return h("button", { type: "button", class: "cadeira" + (j.online ? "" : " vazia"), title: `${j.nome}${j.online ? "" : ", fora do ar"}`, "aria-label": `${j.nome}${f ? ", " + f.nome : ""}${j.online ? "" : ", fora do ar"}`, onclick: () => verJogador(j.id) }, foto(f ? f.nome : j.nome, j.cor, f), b && b.max > 0 ? h("i", { class: "vida" }, h("i", { estilo: { width: Math.max(0, Math.min(100, b.v / b.max * 100)) + "%" } })) : null, h("span", {}, j.nome));
       }), S.mestre && v.mesa.jogadores.length < 6 ? h("button", { type: "button", class: "cadeira convidar", onclick: convite }, h("span", { class: "foto" }, ico("mais")), h("span", {}, "Convidar")) : null)];
   });
   function barraDe(f) { if (f.publica) return f.barra; const r = sis(f.sistemaId).ficha.recursos.find((x) => x.tipo === "barra"); return r && f.recursos[r.id] ? { nome: r.nome, ...f.recursos[r.id] } : null; }
@@ -326,21 +338,21 @@
     const j = jogador(pid); if (!j) return;
     const fs = Object.values(V().fichas).filter((f) => f.dono === pid);
     const d = folha(j.nome, [h("p", { class: "nota" }, j.online ? (S.mestre ? (S.direto(pid) ? "Na mesa, conexão direta." : "Na mesa, conexão pela reserva.") : "Na mesa.") : "Fora do ar."),
-      fs.length ? fs.map((f) => h("div", { class: "resumo-ficha" }, foto(f.nome, j.cor, f.retrato, "grande"), h("div", {}, h("b", {}, f.nome), f.resumo ? h("p", {}, f.resumo) : null, barraDe(f) ? h("p", {}, `${barraDe(f).nome}: ${barraDe(f).v} de ${barraDe(f).max}`) : null, f.condicoes.length ? h("p", { class: "conds" }, f.condicoes.join(", ")) : null))) : h("p", {}, "Ainda sem personagem."),
+      fs.length ? fs.map((f) => h("div", { class: "resumo-ficha" }, foto(f.nome, j.cor, f, "grande"), h("div", {}, h("b", {}, f.nome), f.resumo ? h("p", {}, f.resumo) : null, barraDe(f) ? h("p", {}, `${barraDe(f).nome}: ${barraDe(f).v} de ${barraDe(f).max}`) : null, f.condicoes.length ? h("p", { class: "conds" }, f.condicoes.join(", ")) : null))) : h("p", {}, "Ainda sem personagem."),
       S.mestre ? h("div", { class: "botoes" }, bt("Falar em particular", () => { d.fechar(); ui.canal = pid; aba("chat"); }, { i: "chat" }), fs[0] ? bt("Abrir a ficha", () => { d.fechar(); ui.fid = fs[0].id; aba("ficha"); pintar("ficha"); }, { i: "ficha" }) : null,
         bt("Retirar da mesa", () => { d.fechar(); confirmar("Retirar jogador", `Retirar ${j.nome}? As fichas passam para você e a mesa fica trancada, para a pessoa não voltar com outro nome. Para receber alguém novo, destranque no Escudo.`, "Retirar", async () => { if (await pedir({ a: "jogador.remover", pid })) S.remover(pid); }); }, { class: "perigo" })) : pid === S.quem ? h("div", { class: "botoes" }, bt("Sair da mesa", () => { d.fechar(); sairDaMesa(); }, { class: "perigo" })) : null]);
   }
   function sairDaMesa() { confirmar("Sair da mesa", S.mestre ? "A mesa fecha para todos, mas fica guardada neste aparelho para a próxima sessão." : "Seu lugar e sua ficha continuam guardados. É só entrar de novo com o mesmo código, neste aparelho.", "Sair", async () => { await largar(); history.replaceState(null, "", location.pathname + location.search); capa(); }); }
 
-  parte("iniciativa", "iniciativa", () => JSON.stringify([V().turnos, V().mesa.jogadores.map((j) => j.cor), Object.values(V().fichas).map((f) => [f.id, f.retrato, f.dono])]), () => {
+  parte("iniciativa", "iniciativa", () => JSON.stringify([V().turnos, V().mesa.jogadores.map((j) => j.cor), Object.values(V().fichas).map((f) => [f.id, f.retrato, f.boneco, f.dono]), V().mapa.pecas.map((p) => [p.fid, p.cor, p.boneco])]), () => {
     const t = V().turnos; if (!t.ativo) return [];
-    const bots = t.ordem.map((o) => { const f = o.fid && V().fichas[o.fid], p = o.fid && V().mapa.pecas.find((q) => q.fid === o.fid); return h("button", { type: "button", class: "na-ordem" + (o.id === t.vez ? " agora" : "") + (o.oculta ? " oculto" : ""), "aria-label": `${o.nome}, iniciativa ${Math.floor(o.valor)}${o.id === t.vez ? ", na vez" : ""}`, onclick: () => verOrdem(o) }, foto(o.nome, f ? corDe(f.dono) : p ? p.cor : "#4a4f57", f ? f.retrato : p && p.retrato), h("span", {}, o.nome), (sis().iniciativa || {}).grupos ? null : h("em", {}, Math.floor(o.valor))); });
+    const bots = t.ordem.map((o) => { const f = o.fid && V().fichas[o.fid], p = o.fid && V().mapa.pecas.find((q) => q.fid === o.fid); return h("button", { type: "button", class: "na-ordem" + (o.id === t.vez ? " agora" : "") + (o.oculta ? " oculto" : ""), "aria-label": `${o.nome}, iniciativa ${Math.floor(o.valor)}${o.id === t.vez ? ", na vez" : ""}`, onclick: () => verOrdem(o) }, foto(o.nome, f ? corDe(f.dono) : p ? p.cor : "#4a4f57", f || p || undefined), h("span", {}, o.nome), (sis().iniciativa || {}).grupos ? null : h("em", {}, Math.floor(o.valor))); });
     requestAnimationFrame(() => { const a = $("iniciativa").querySelector(".agora"), c = $("iniciativa").querySelector(".ordem"); if (a && c) c.scrollTo({ left: a.offsetLeft - c.clientWidth / 2 + a.clientWidth / 2, behavior: "smooth" }); });
     return [h("div", { class: "rodada" }, h("small", {}, "Rodada"), h("b", {}, t.rodada)), h("div", { class: "ordem" }, bots.length ? bots : h("span", { class: "nota-clara" }, "Ninguém rolou iniciativa ainda.")),
       S.mestre ? h("div", { class: "passar" }, btIco("volta", "Voltar um turno", () => pedir({ a: "turno.andar", passo: -1 })), btIco("seta", "Próximo turno", () => pedir({ a: "turno.andar", passo: 1 }), { class: "forte" })) : null];
   });
   function verOrdem(o) {
-    if (!S.mestre) { const p = V().mapa.pecas.find((q) => q.fid && q.fid === o.fid); if (p) { mapa.ox = mapa.w / 2 - (p.x + 0.5) * 40 * mapa.esc; mapa.oy = mapa.h / 2 - (p.y + 0.5) * 40 * mapa.esc; mapa.pedir(); } return; }
+    if (!S.mestre) { const p = V().mapa.pecas.find((q) => q.fid && q.fid === o.fid); if (p) { mapa.focar(p); } return; }
     const val = h("input", { type: "number", inputmode: "numeric", value: o.valor, step: "any" });
     const d = folha(o.nome, [campo("Iniciativa", val), h("div", { class: "botoes" }, bt("Passar a vez para este", () => { d.fechar(); pedir({ a: "turno.ir", id: o.id }); }), bt(o.oculta ? "Mostrar aos jogadores" : "Esconder dos jogadores", () => { d.fechar(); pedir({ a: "turno.editar", id: o.id, oculta: !o.oculta }); }), bt("Tirar da ordem", () => { d.fechar(); pedir({ a: "turno.tirar", id: o.id }); }, { class: "perigo" }))], [{ t: "Salvar", c: "forte", f: () => pedir({ a: "turno.editar", id: o.id, valor: val.value }) }]);
   }
@@ -385,6 +397,7 @@
     if (f && meu && V().turnos.ativo && !V().turnos.ordem.some((o) => o.fid === f.id)) bs.push(bt("Rolar iniciativa", fechaE(() => iniciativa(f)), { i: "d20" }));
     if (S.mestre) {
       if (!f && V().turnos.ativo) bs.push(bt("Pôr na ordem de turnos", fechaE(() => { const v = numero(10), por = () => pedir({ a: "turno.por", nome: p.nome, valor: v.value, oculta: p.oculta }); if (porGrupos()) return por(); folha(p.nome, campo("Iniciativa", v), [{ t: "Pôr na ordem", c: "forte", f: por }]); })));
+      if (!f) bs.push(bt(p.boneco ? "Mudar miniatura" : "Montar miniatura", fechaE(() => criador.visual({ titulo: p.nome, sid: sis().id, boneco: p.boneco, cor: p.cor, aoSalvar: (b) => pedir({ a: "peca.editar", id, boneco: b }) })), { i: "editar" }));
       bs.push(bt(p.oculta ? "Mostrar aos jogadores" : "Esconder dos jogadores", fechaE(() => pedir({ a: "peca.editar", id, oculta: !p.oculta })), { i: "abrir" }));
       if (f && f.dono === "mestre") bs.push(bt(p.mostrarVida ? "Esconder a vida" : "Mostrar a vida a todos", fechaE(() => pedir({ a: "peca.editar", id, mostrarVida: !p.mostrarVida }))));
       bs.push(h("div", { class: "tamanhos" }, h("span", {}, "Tamanho"), [1, 2, 3, 4].map((t) => bt(`${t}×${t}`, fechaE(() => pedir({ a: "peca.editar", id, tam: t })), { class: p.tam === t ? "ativa" : "" }))));
@@ -524,20 +537,30 @@
     if (!f) return listaFichas(fs);
     return umaFicha(f, fs);
   });
-  function criarFicha() { const n = h("input", { maxlength: 40, placeholder: "Nome do personagem" }); folha(S.mestre ? "Nova ficha" : "Seu personagem", [campo("Nome", n), h("p", { class: "nota" }, `A ficha vem com os campos de ${sis().nome}. Você pode acrescentar os seus.`)], [{ t: "Criar ficha", c: "forte", f: () => pedir({ a: "ficha.nova", nome: n.value }) }]); }
+  const limpaNum = (e) => String(e.target.value).trim().replace(",", ".").replace(/^\+/, "");
+  const criador = Criador({ h, bt, btIco, campo, numero, folha, recado, limpaNum, confirmar });
+  const criarFicha = () => criador.novo({
+    sid: sis().id, mesa: V().mesa.codigo || V().mesa.nome, mestre: S.mestre, cor: corDe(S.quem),
+    // A ficha pode nascer depois do prazo de resposta: quem termina a criação é o aviso de ficha nova, não a resposta do pedido.
+    criar: (dados, o) => { const c = ui.criando = { pedido: dados.pedido, ...o }; return S.pedir({ a: "ficha.nova", ...dados }).catch((x) => { falhou(x); if (!/contato|respondeu/.test(x.message) && ui.criando === c) ui.criando = null; }); },
+    sorteio: (f) => { ui.aoSortear = f; }, pedirSorteio: () => pedir({ a: "atributos.sortear" }),
+  });
+  const mudarVisual = (f) => criador.visual({ titulo: f.boneco ? "Mudar visual" : "Montar miniatura", sid: f.sistemaId, boneco: f.boneco, cor: corDe(f.dono), aoSalvar: (b) => pedir({ a: "ficha.campo", fid: f.id, campo: ["boneco"], valor: b }) });
   function listaFichas(fs) {
     if (!S.mestre) return h("div", { class: "vazio-ficha" }, h("h2", {}, "Quem você vai ser?"), h("p", {}, "Crie seu personagem para ter ficha, inventário e uma peça no mapa."), bt("Criar personagem", criarFicha, { class: "forte" }));
-    const g = (t, l) => (l.length ? [h("h3", {}, t), h("div", { class: "lista" }, l.map((f) => h("button", { type: "button", class: "item-ficha", onclick: () => { ui.fid = f.id; ui.parteFicha = "ficha"; pintar("ficha"); $("pFicha").scrollTop = 0; } }, foto(f.nome, corDe(f.dono), f.retrato), h("span", {}, h("b", {}, f.nome), h("small", {}, f.dono === "mestre" ? f.resumo || "Personagem do mestre" : `${nomeDe(f.dono)}${f.resumo ? " · " + f.resumo : ""}`)), barraDe(f) ? h("em", {}, `${barraDe(f).v}/${barraDe(f).max}`) : null)))] : []);
+    const g = (t, l) => (l.length ? [h("h3", {}, t), h("div", { class: "lista" }, l.map((f) => h("button", { type: "button", class: "item-ficha", onclick: () => { ui.fid = f.id; ui.parteFicha = "ficha"; pintar("ficha"); $("pFicha").scrollTop = 0; } }, foto(f.nome, corDe(f.dono), f), h("span", {}, h("b", {}, f.nome), h("small", {}, f.dono === "mestre" ? f.resumo || "Personagem do mestre" : `${nomeDe(f.dono)}${f.resumo ? " · " + f.resumo : ""}`)), barraDe(f) ? h("em", {}, `${barraDe(f).v}/${barraDe(f).max}`) : null)))] : []);
     return [h("div", { class: "painel-topo" }, h("h2", {}, "Fichas"), bt("Nova ficha", criarFicha, { class: "forte", i: "mais" })), fs.length ? null : h("p", { class: "nota" }, "Aqui ficam as fichas dos jogadores e dos seus monstros e personagens. As suas só você vê."), g("Jogadores", fs.filter((f) => f.dono !== "mestre")), g("Do mestre", fs.filter((f) => f.dono === "mestre"))];
   }
   const editar = (f, campo, valor) => gravar(f.id + campo.join(), { a: "ficha.campo", fid: f.id, campo, valor });
-  const limpaNum = (e) => String(e.target.value).trim().replace(",", ".").replace(/^\+/, "");
   function umaFicha(f, fs) {
     const s = sis(f.sistemaId), noMapa = V().mapa.pecas.some((p) => p.fid === f.id);
     const topo = h("div", { class: "ficha-topo" },
       S.mestre ? btIco("volta", "Todas as fichas", () => { ui.fid = null; pintar("ficha"); }) : fs.length > 1 ? null : null,
-      h("label", { class: "retrato", title: "Trocar o retrato" }, foto(f.nome, corDe(f.dono), f.retrato, "grande"), h("span", { class: "oculto-visual" }, "Trocar o retrato"), h("input", { type: "file", accept: "image/*", onchange: async (e) => { const a = e.target.files[0]; if (!a) return; try { recado("Enviando o retrato…"); const r = await S.enviarArquivo(await preparar(a, 512)); editar(f, ["retrato"], r.id); } catch (x) { falhou(x); } } })),
+      h("button", { type: "button", class: "retrato", "aria-label": f.boneco ? "Mudar visual" : "Montar miniatura", onclick: () => mudarVisual(V().fichas[f.id] || f) }, foto(f.nome, corDe(f.dono), f, "grande")),
       h("div", { class: "ficha-nome" }, h("input", { class: "nome", "aria-label": "Nome", maxlength: 40, value: f.nome, onchange: (e) => editar(f, ["nome"], e.target.value) }), h("input", { "aria-label": "Resumo", maxlength: 120, placeholder: "Classe, raça, nível…", value: f.resumo, onchange: (e) => editar(f, ["resumo"], e.target.value) })));
+    const visual = h("div", { class: "botoes ficha-visual" }, bt(f.boneco ? "Mudar visual" : "Montar miniatura", () => mudarVisual(V().fichas[f.id] || f), { i: "editar" }),
+      h("label", { class: "botao" }, ico("foto"), f.retrato ? "Trocar foto" : "Usar foto", h("input", { type: "file", accept: "image/*", onchange: async (e) => { const a = e.target.files[0]; if (!a) return; try { recado("Enviando o retrato…"); const r = await S.enviarArquivo(await preparar(a, 512)); editar(f, ["retrato"], r.id); } catch (x) { falhou(x); } } })),
+      f.retrato ? bt("Tirar foto", () => editar(f, ["retrato"], null)) : null);
     const partesF = h("div", { class: "segmento" }, [["ficha", "Ficha"], ["inventario", `Inventário${f.inventario.length ? ` (${f.inventario.length})` : ""}`], ["notas", "Notas"]].map(([k, t]) => bt(t, () => { ui.parteFicha = k; pintar("ficha"); }, { class: ui.parteFicha === k ? "ativa" : "" })));
     const troca = !S.mestre && (fs.length > 1 || fs.length < 6) ? h("div", { class: "meus" }, fs.length > 1 ? fs.map((x) => bt(x.nome, () => { ui.fid = x.id; pintar("ficha"); }, { class: x.id === f.id ? "ativa" : "" })) : null, bt("Outro personagem", criarFicha, { i: "mais" })) : null;
     const corpo = ui.parteFicha === "inventario" ? inventario(f) : ui.parteFicha === "notas" ? [campo("Notas do personagem", h("textarea", { class: "notas", rows: 14, maxlength: 20000, value: f.notas, placeholder: "História, aliados, magias, pistas…", oninput: (e) => { clearTimeout(ui.tNotas); const t = e.target; ui.tNotas = setTimeout(() => editar(f, ["notas"], t.value), 1500); }, onchange: (e) => editar(f, ["notas"], e.target.value) }))] : fichaCorpo(f, s);
@@ -546,7 +569,7 @@
       S.mestre ? bt("Entregar a um jogador", () => { const q = h("select", {}, h("option", { value: "mestre" }, "Fica com o mestre"), V().mesa.jogadores.map((j) => h("option", { value: j.id, selected: f.dono === j.id }, j.nome))); folha("De quem é esta ficha", campo("Dono", q), [{ t: "Salvar", c: "forte", f: () => pedir({ a: "ficha.dono", fid: f.id, dono: q.value }) }]); }) : null,
       S.mestre ? bt("Duplicar", () => pedir({ a: "ficha.copiar", fid: f.id }).then((ok) => ok && recado("Cópia criada nas fichas do mestre."))) : null,
       bt("Apagar ficha", () => confirmar("Apagar ficha", `Apagar ${f.nome} com inventário e notas? Não dá para desfazer.`, "Apagar", () => { ui.fid = null; return pedir({ a: "ficha.apagar", fid: f.id }); }), { class: "perigo", i: "lixo" }));
-    return [troca, topo, partesF, h("div", { class: "ficha-corpo" }, corpo), pe];
+    return [troca, topo, visual, partesF, h("div", { class: "ficha-corpo" }, corpo), pe];
   }
   function fichaCorpo(f, s) {
     const m = s.ficha, out = [];
@@ -642,12 +665,12 @@
   const vv = window.visualViewport;
   if (vv) { const acerta = () => { const r = document.documentElement, t = innerHeight - vv.height > 140 && vv.scale < 1.05; r.classList.toggle("teclado", t); r.style.setProperty("--alt", t ? vv.height + "px" : "100dvh"); r.style.setProperty("--topo", t ? vv.offsetTop + "px" : "0px"); if (t && S && chatAberto() && document.activeElement === $("texto")) rolarFim(true); }; vv.addEventListener("resize", acerta); vv.addEventListener("scroll", acerta); }
 
-  // No iPhone, um toque às vezes não vira clique. Se isso acontecer, o clique é refeito.
+  // No iPhone, um toque às vezes não vira clique. Se isso acontecer, o clique é refeito, a não ser que o botão estivesse desligado na hora do toque.
   let ultimoClique = 0, toqueEm = null, rolou = 0;
   addEventListener("scroll", () => { rolou = performance.now(); }, true);
   addEventListener("click", () => { ultimoClique = performance.now(); }, true);
   addEventListener("pointerdown", (e) => { toqueEm = e.pointerType === "touch" && performance.now() - rolou > 250 ? { x: e.clientX, y: e.clientY, b: e.target.closest && e.target.closest("button") } : null; }, true);
-  addEventListener("pointerup", (e) => { const t = toqueEm; toqueEm = null; if (!t || !t.b || Math.hypot(e.clientX - t.x, e.clientY - t.y) > 10) return; const em = performance.now(); setTimeout(() => { if (ultimoClique < em && t.b.isConnected && !t.b.disabled) t.b.click(); }, 380); }, true);
+  addEventListener("pointerup", (e) => { const t = toqueEm; toqueEm = null; if (!t || !t.b || t.b.disabled || Math.hypot(e.clientX - t.x, e.clientY - t.y) > 10) return; const em = performance.now(); setTimeout(() => { if (ultimoClique < em && t.b.isConnected && !t.b.disabled) t.b.click(); }, 380); }, true);
   addEventListener("pointercancel", () => { toqueEm = null; }, true);
 
   window.__tavola = { get S() { return S; }, ui, get mapa() { return mapa; } };

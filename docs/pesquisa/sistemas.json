@@ -1,0 +1,1001 @@
+[
+  {
+    "id": "dnd5e",
+    "nome": "Dungeons & Dragons 5ª edição (SRD 5.2.1)",
+    "familia": "d20",
+    "licenca": "CC-BY-4.0",
+    "fonte": "https://dndbeyond.com/srd",
+    "fontes_extras": ["https://rules.omnisgm.com/en/dnd/srd-5.2/playing-the-game/", "https://rules.omnisgm.com/en/dnd/srd-5.2/legal/"],
+    "confirmado": true,
+    "dados": ["d4", "d6", "d8", "d10", "d12", "d20", "d100"],
+    "rolagens": [
+      { "nome": "Teste de d20 (atributo, salvaguarda, ataque)", "formula": "1d20+{mod}", "leitura": "soma contra CD (testes) ou CA (ataques)" },
+      { "nome": "Vantagem", "formula": "2d20kh1+{mod}", "leitura": "usa o maior d20; várias fontes não acumulam" },
+      { "nome": "Desvantagem", "formula": "2d20kl1+{mod}", "leitura": "usa o menor d20; vantagem e desvantagem juntas se anulam" },
+      { "nome": "Iniciativa", "formula": "1d20+{mod}", "leitura": "teste de Destreza, maior age primeiro" },
+      { "nome": "Salvaguarda contra morte", "formula": "1d20", "leitura": "10+ sucesso; 3 sucessos estabiliza, 3 falhas morre; 1 natural conta 2 falhas; 20 natural recupera 1 PV" },
+      { "nome": "Geração de atributo (opção aleatória)", "formula": "4d6kh3", "leitura": "soma dos 3 maiores" },
+      { "nome": "Dano de arma", "formula": "1d8+{mod}", "leitura": "dado varia pela arma; crítico rola os dados de dano duas vezes" }
+    ],
+    "resultado": { "tipo": "soma", "regras": "Igual ou maior que a CD é sucesso. Tabela de CD: muito fácil 5, fácil 10, média 15, difícil 20, muito difícil 25, quase impossível 30. Em ataque, 20 natural sempre acerta e é acerto crítico; 1 natural sempre erra." },
+    "ficha": {
+      "atributos": [
+        { "id": "for", "nome": "Força", "min": 1, "max": 30 },
+        { "id": "des", "nome": "Destreza", "min": 1, "max": 30 },
+        { "id": "con", "nome": "Constituição", "min": 1, "max": 30 },
+        { "id": "int", "nome": "Inteligência", "min": 1, "max": 30 },
+        { "id": "sab", "nome": "Sabedoria", "min": 1, "max": 30 },
+        { "id": "car", "nome": "Carisma", "min": 1, "max": 30 }
+      ],
+      "pericias": [
+        { "id": "atletismo", "nome": "Atletismo", "atributo": "for" },
+        { "id": "acrobacia", "nome": "Acrobacia", "atributo": "des" },
+        { "id": "prestidigitacao", "nome": "Prestidigitação", "atributo": "des" },
+        { "id": "furtividade", "nome": "Furtividade", "atributo": "des" },
+        { "id": "arcanismo", "nome": "Arcanismo", "atributo": "int" },
+        { "id": "historia", "nome": "História", "atributo": "int" },
+        { "id": "investigacao", "nome": "Investigação", "atributo": "int" },
+        { "id": "natureza", "nome": "Natureza", "atributo": "int" },
+        { "id": "religiao", "nome": "Religião", "atributo": "int" },
+        { "id": "lidar_animais", "nome": "Lidar com Animais", "atributo": "sab" },
+        { "id": "intuicao", "nome": "Intuição", "atributo": "sab" },
+        { "id": "medicina", "nome": "Medicina", "atributo": "sab" },
+        { "id": "percepcao", "nome": "Percepção", "atributo": "sab" },
+        { "id": "sobrevivencia", "nome": "Sobrevivência", "atributo": "sab" },
+        { "id": "enganacao", "nome": "Enganação", "atributo": "car" },
+        { "id": "intimidacao", "nome": "Intimidação", "atributo": "car" },
+        { "id": "atuacao", "nome": "Atuação", "atributo": "car" },
+        { "id": "persuasao", "nome": "Persuasão", "atributo": "car" }
+      ],
+      "recursos": [
+        { "id": "pv", "nome": "Pontos de vida", "tipo": "barra" },
+        { "id": "pv_temp", "nome": "Pontos de vida temporários", "tipo": "numero" },
+        { "id": "dados_vida", "nome": "Dados de vida", "tipo": "contador" },
+        { "id": "espacos_magia", "nome": "Espaços de magia por círculo", "tipo": "caixas" },
+        { "id": "inspiracao", "nome": "Inspiração heroica", "tipo": "marcador" },
+        { "id": "morte", "nome": "Salvaguardas contra morte (3 sucessos, 3 falhas)", "tipo": "caixas" }
+      ],
+      "outros": ["Classe de armadura", "Bônus de proficiência", "Deslocamento", "Classe e nível", "Espécie e antecedente", "Talentos", "Inventário"]
+    },
+    "turnos": "Iniciativa por teste de Destreza, ordem decrescente. No turno: movimento até o deslocamento, uma ação, uma ação bônus se alguma característica conceder, uma reação até o próximo turno e uma interação livre com objeto.",
+    "condicoes": ["Cego", "Enfeitiçado", "Surdo", "Exaustão (níveis)", "Amedrontado", "Agarrado", "Incapacitado", "Invisível", "Paralisado", "Petrificado", "Envenenado", "Caído", "Contido", "Atordoado", "Inconsciente"],
+    "observacoes": "Lista de condições segue o Glossário de Regras do SRD 5.2.1 (a página consultada cita parte delas e remete ao glossário). Tudo cabe na notação."
+  },
+  {
+    "id": "pf2e",
+    "nome": "Pathfinder 2ª edição (Remaster, Player Core)",
+    "familia": "d20",
+    "licenca": "ORC",
+    "fonte": "https://2e.aonprd.com/Rules.aspx?ID=2263",
+    "fontes_extras": ["https://2e.aonprd.com/Rules.aspx?ID=311", "https://pathfinderwiki.com/wiki/Open_RPG_Creative_license"],
+    "confirmado": true,
+    "dados": ["d4", "d6", "d8", "d10", "d12", "d20"],
+    "rolagens": [
+      { "nome": "Teste (perícia, ataque, salvaguarda)", "formula": "1d20+{mod}", "leitura": "quatro graus de sucesso contra CD" },
+      { "nome": "Iniciativa", "formula": "1d20+{mod}", "leitura": "normalmente Percepção; maior age primeiro" },
+      { "nome": "Teste simples (flat check)", "formula": "1d20", "leitura": "sem modificadores, contra CD fixa (ex.: recuperação de morrendo CD 10 + valor de morrendo)" },
+      { "nome": "Dano de arma", "formula": "1d8+{mod}", "leitura": "crítico dobra o dano" }
+    ],
+    "resultado": { "tipo": "faixas", "regras": "Sucesso crítico: supera a CD por 10 ou mais. Sucesso: iguala ou supera a CD. Falha: abaixo da CD. Falha crítica: fica 10 ou mais abaixo. 20 natural melhora um grau; 1 natural piora um grau." },
+    "ficha": {
+      "atributos": [
+        { "id": "for", "nome": "Força (modificador)", "min": -5, "max": 7 },
+        { "id": "des", "nome": "Destreza (modificador)", "min": -5, "max": 7 },
+        { "id": "con", "nome": "Constituição (modificador)", "min": -5, "max": 7 },
+        { "id": "int", "nome": "Inteligência (modificador)", "min": -5, "max": 7 },
+        { "id": "sab", "nome": "Sabedoria (modificador)", "min": -5, "max": 7 },
+        { "id": "car", "nome": "Carisma (modificador)", "min": -5, "max": 7 }
+      ],
+      "pericias": [
+        { "id": "acrobacia", "nome": "Acrobacia", "atributo": "des" },
+        { "id": "arcanismo", "nome": "Arcanismo", "atributo": "int" },
+        { "id": "atletismo", "nome": "Atletismo", "atributo": "for" },
+        { "id": "furtividade", "nome": "Furtividade", "atributo": "des" },
+        { "id": "medicina", "nome": "Medicina", "atributo": "sab" },
+        { "id": "diplomacia", "nome": "Diplomacia", "atributo": "car" },
+        { "id": "percepcao", "nome": "Percepção", "atributo": "sab" }
+      ],
+      "recursos": [
+        { "id": "pv", "nome": "Pontos de vida", "tipo": "barra" },
+        { "id": "pontos_heroi", "nome": "Pontos de herói (máx. 3)", "tipo": "contador" },
+        { "id": "morrendo", "nome": "Morrendo (1 a 4)", "tipo": "contador" },
+        { "id": "ferido", "nome": "Ferido", "tipo": "contador" },
+        { "id": "espacos_magia", "nome": "Espaços de magia", "tipo": "caixas" }
+      ],
+      "outros": ["Graus de proficiência: destreinado +0, treinado nível+2, especialista nível+4, mestre nível+6, lendário nível+8", "Classe de armadura", "Penalidade de ataques múltiplos (-5/-10, ágil -4/-8)", "Ancestralidade, herança, antecedente, classe", "Talentos"]
+    },
+    "turnos": "Iniciativa geralmente por Percepção. Cada turno tem 3 ações e 1 reação; ações têm custo de 1, 2 ou 3 ações (economia de três ações).",
+    "condicoes": ["Morrendo", "Ferido", "Inconsciente", "Desprevenido", "Amedrontado (valor)", "Enjoado (valor)", "Atordoado (valor)", "Lento (valor)", "Caído", "Agarrado", "Contido", "Cego", "Oculto", "Escondido", "Paralisado", "Fatigado"],
+    "observacoes": "Graus de sucesso, ações, iniciativa e pontos de herói confirmados no Archives of Nethys. A lista de condições é parcial e sem conferência página a página (vários têm valor numérico, a mesa precisa de condição com número). Lista de perícias também é parcial."
+  },
+  {
+    "id": "tormenta20",
+    "nome": "Tormenta20",
+    "familia": "d20",
+    "licenca": "fechada (Jambô Editora; resumo gratuito autorizado)",
+    "fonte": "https://jamboeditora.com.br/wp-content/uploads/2023/06/Tormenta20-Resumo-de-Regras.pdf",
+    "fontes_extras": ["https://en.wikipedia.org/wiki/Tormenta"],
+    "confirmado": true,
+    "dados": ["d4", "d6", "d8", "d10", "d12", "d20"],
+    "rolagens": [
+      { "nome": "Teste de atributo", "formula": "1d20+{mod}", "leitura": "soma o valor do atributo; igual ou maior que a CD" },
+      { "nome": "Teste de perícia", "formula": "1d20+{mod}", "leitura": "{mod} = metade do nível + atributo-chave + bônus de treinamento + outros" },
+      { "nome": "Ataque", "formula": "1d20+{mod}", "leitura": "contra a Defesa do alvo; crítico quando o d20 está na margem de ameaça" },
+      { "nome": "Iniciativa", "formula": "1d20+{mod}", "leitura": "perícia Iniciativa (Destreza), ordem decrescente" }
+    ],
+    "resultado": { "tipo": "soma", "regras": "Sucesso com resultado igual ou maior que a CD. 20 natural sempre sucesso, 1 natural sempre falha. Crítico: d20 dentro da margem de ameaça (padrão 20, pode ser 19 ou 18) multiplica os dados de dano (padrão x2, até x4), sem multiplicar bônus fixos." },
+    "ficha": {
+      "atributos": [
+        { "id": "for", "nome": "Força", "min": -5, "max": 10 },
+        { "id": "des", "nome": "Destreza", "min": -5, "max": 10 },
+        { "id": "con", "nome": "Constituição", "min": -5, "max": 10 },
+        { "id": "int", "nome": "Inteligência", "min": -5, "max": 10 },
+        { "id": "sab", "nome": "Sabedoria", "min": -5, "max": 10 },
+        { "id": "car", "nome": "Carisma", "min": -5, "max": 10 }
+      ],
+      "pericias": [
+        { "id": "iniciativa", "nome": "Iniciativa", "atributo": "des" },
+        { "id": "luta", "nome": "Luta", "atributo": "for" },
+        { "id": "pontaria", "nome": "Pontaria", "atributo": "des" },
+        { "id": "fortitude", "nome": "Fortitude", "atributo": "con" },
+        { "id": "reflexos", "nome": "Reflexos", "atributo": "des" },
+        { "id": "vontade", "nome": "Vontade", "atributo": "sab" },
+        { "id": "percepcao", "nome": "Percepção", "atributo": "sab" }
+      ],
+      "recursos": [
+        { "id": "pv", "nome": "Pontos de vida", "tipo": "barra" },
+        { "id": "pm", "nome": "Pontos de mana", "tipo": "barra" }
+      ],
+      "outros": ["Defesa = 10 + Destreza + armadura + escudo", "Margem de ameaça e multiplicador por arma", "Raça, origem, classe, poderes"]
+    },
+    "turnos": "Iniciativa por teste de Iniciativa, ordem decrescente, empate pelo maior modificador. No turno: uma ação padrão e uma de movimento (ou uma completa), ações livres e reações.",
+    "condicoes": ["Abalado", "Agarrado", "Alquebrado", "Apavorado", "Atordoado", "Caído", "Cego", "Confuso", "Debilitado", "Desprevenido", "Doente", "Em Chamas", "Enfeitiçado", "Enjoado", "Enredado", "Envenenado", "Esmorecido", "Exausto", "Fascinado", "Fatigado", "Fraco", "Frustrado", "Imóvel", "Inconsciente", "Indefeso", "Lento", "Ofuscado", "Paralisado", "Pasmo", "Petrificado", "Sangrando", "Surdo", "Surpreendido", "Vulnerável"],
+    "observacoes": "O resumo oficial dá bônus de treinamento +2; o valor maior em níveis altos (+4, +6) não foi confirmado nesta pesquisa. As condições depois de 'Fatigado' vieram de leitura parcial do PDF (o texto foi cortado), conferir. A Wikipedia cita uma licença aberta da Jambô lançada em junho de 2026, sem detalhes; tratar como fechada até confirmar. Com 0 PV ou menos: inconsciente e sangrando, teste de Constituição CD 15 por turno."
+  },
+  {
+    "id": "olddragon2",
+    "nome": "Old Dragon 2ª edição",
+    "familia": "d20 (OSR, rolar abaixo)",
+    "licenca": "CC-BY-SA-4.0",
+    "fonte": "https://olddragon.com.br/livros/srd/capitulos/atributos",
+    "fontes_extras": ["https://olddragon.com.br/livros/srd/capitulos/personagem", "https://olddragon.com.br/livros/srd/capitulos/combate", "https://arcsntdev.itch.io/old-dragon-2e-srd-en"],
+    "confirmado": true,
+    "dados": ["d4", "d6", "d8", "d10", "d12", "d20"],
+    "rolagens": [
+      { "nome": "Teste de atributo", "formula": "1d20", "leitura": "sucesso se resultado <= atributo ajustado (fácil +2, muito fácil +5, difícil -2, muito difícil -5)" },
+      { "nome": "Jogada de proteção (JPD, JPC, JPS)", "formula": "1d20", "leitura": "sucesso se resultado <= valor da JP; 1 natural sempre sucesso, 20 natural sempre falha" },
+      { "nome": "Ataque corpo a corpo", "formula": "1d20+{mod}", "leitura": "{mod} = BA + FOR; atingir a CA (ascendente) do alvo" },
+      { "nome": "Ataque à distância", "formula": "1d20+{mod}", "leitura": "{mod} = BA + DES" },
+      { "nome": "Iniciativa", "formula": "1d20", "leitura": "<= maior entre DES e SAB: age antes dos monstros; senão depois" },
+      { "nome": "Geração de atributos (clássico)", "formula": "3d6", "leitura": "seis vezes" },
+      { "nome": "Geração de atributos (heroico)", "formula": "4d6kh3", "leitura": "descarta o menor" }
+    ],
+    "resultado": { "tipo": "soma", "regras": "Testes de atributo e JP: rolar igual ou abaixo. Ataque: somar e alcançar a CA. 20 natural no ataque sempre acerta e dobra o dano da arma; 1 natural sempre erra com consequência ruim." },
+    "ficha": {
+      "atributos": [
+        { "id": "for", "nome": "Força", "min": 2, "max": 20 },
+        { "id": "des", "nome": "Destreza", "min": 2, "max": 20 },
+        { "id": "con", "nome": "Constituição", "min": 2, "max": 20 },
+        { "id": "int", "nome": "Inteligência", "min": 2, "max": 20 },
+        { "id": "sab", "nome": "Sabedoria", "min": 2, "max": 20 },
+        { "id": "car", "nome": "Carisma", "min": 2, "max": 20 }
+      ],
+      "pericias": [],
+      "recursos": [
+        { "id": "pv", "nome": "Pontos de vida", "tipo": "barra" },
+        { "id": "magias_dia", "nome": "Magias por dia", "tipo": "caixas" }
+      ],
+      "outros": ["Modificador: 2-3 -3, 4-5 -2, 6-8 -1, 9-12 0, 13-14 +1, 15-16 +2, 17-18 +3, 19-20 +4", "CA = 10 + DES + armadura + escudo", "BA, BAC, BAD", "JPD, JPC, JPS", "Raça e classe"]
+    },
+    "turnos": "Iniciativa por teste de 1d20 contra DES ou SAB: jogadores que passam agem, depois monstros, depois quem falhou. Rodada de 10 segundos, movimento + ataque (ou dois movimentos).",
+    "condicoes": ["Caído", "Desacordado", "Morrendo"],
+    "observacoes": "O jogo não tem perícias no estilo moderno. Lista de condições não levantada além das citadas no combate. Com 0 PV: teste de JPC ou JPS (a maior) no fim da rodada; falha morre."
+  },
+  {
+    "id": "coc7e",
+    "nome": "Call of Cthulhu 7ª edição",
+    "familia": "percentual (d100 rolar abaixo)",
+    "licenca": "fechada (Chaosium; regras rápidas gratuitas)",
+    "fonte": "https://cocwiki.chaosium.com/rules/game-system.html",
+    "fontes_extras": ["https://help.alchemyrpg.com/en/articles/10157823-call-of-cthulhu"],
+    "confirmado": true,
+    "dados": ["d4", "d6", "d8", "d10", "d20", "d100"],
+    "rolagens": [
+      { "nome": "Teste de perícia ou característica", "formula": "1d100", "leitura": "<= valor: regular; <= metade: difícil; <= um quinto: extremo; 01: crítico" },
+      { "nome": "Teste de Sanidade", "formula": "1d100", "leitura": "<= Sanidade atual; sem dados de bônus ou penalidade" },
+      { "nome": "Teste de Sorte", "formula": "1d100", "leitura": "<= Sorte atual" },
+      { "nome": "Característica (maioria)", "formula": "3d6*5", "leitura": "FOR, CON, DES, APA, POD" },
+      { "nome": "Característica (TAM, INT, EDU)", "formula": "(2d6+6)*5", "leitura": "" },
+      { "nome": "Dado de bônus", "formula": "1d100", "leitura": "rola dezena extra e fica com a menor dezena" },
+      { "nome": "Dado de penalidade", "formula": "1d100", "leitura": "rola dezena extra e fica com a maior dezena" }
+    ],
+    "resultado": { "tipo": "percentual", "regras": "Rolar igual ou abaixo. Níveis: extremo (1/5), difícil (1/2), regular (valor), falha. 01 é crítico. Desastre: 100 se a perícia for 50 ou mais; 96 a 100 se for menor que 50. Testes opostos comparam o nível de sucesso." },
+    "ficha": {
+      "atributos": [
+        { "id": "for", "nome": "Força", "min": 0, "max": 99 },
+        { "id": "con", "nome": "Constituição", "min": 0, "max": 99 },
+        { "id": "tam", "nome": "Tamanho", "min": 0, "max": 99 },
+        { "id": "des", "nome": "Destreza", "min": 0, "max": 99 },
+        { "id": "apa", "nome": "Aparência", "min": 0, "max": 99 },
+        { "id": "int", "nome": "Inteligência", "min": 0, "max": 99 },
+        { "id": "pod", "nome": "Poder", "min": 0, "max": 99 },
+        { "id": "edu", "nome": "Educação", "min": 0, "max": 99 }
+      ],
+      "pericias": [
+        { "id": "encontrar", "nome": "Encontrar", "atributo": "" },
+        { "id": "escutar", "nome": "Escutar", "atributo": "" },
+        { "id": "biblioteca", "nome": "Usar Bibliotecas", "atributo": "" },
+        { "id": "mythos", "nome": "Mythos de Cthulhu", "atributo": "" }
+      ],
+      "recursos": [
+        { "id": "pv", "nome": "Pontos de vida = (TAM+CON)/10", "tipo": "barra" },
+        { "id": "san", "nome": "Sanidade (inicial = POD; máx. 99 - Mythos)", "tipo": "barra" },
+        { "id": "pm", "nome": "Pontos de magia = POD/5", "tipo": "barra" },
+        { "id": "sorte", "nome": "Sorte", "tipo": "numero" }
+      ],
+      "outros": ["Valores metade e um quinto ao lado de cada perícia", "Marca de experiência por perícia usada com sucesso", "Ocupação"]
+    },
+    "turnos": "Ordem de combate pela DES, maior primeiro; empate pela perícia de Lutar. Armas de fogo prontas atiram com DES+50. Pode adiar o turno.",
+    "condicoes": ["Insanidade temporária", "Insanidade indefinida", "Insanidade permanente", "Ferimento grave", "Morrendo"],
+    "observacoes": "Forçar teste (push): após falha, rolar de novo com justificativa; se falhar de novo, o Guardião aplica consequência grave; testes de combate não podem ser forçados. Sorte pode ser gasta 1 por 1 para melhorar um teste falho. Dados de bônus e penalidade NÃO cabem na notação atual (2d100kl1 está errado, pois só a dezena é duplicada): o motor precisa de um modificador próprio, por exemplo d100b1 e d100p1. Multiplicação (*5) também não está na notação; sugerido incluir."
+  },
+  {
+    "id": "vtm5",
+    "nome": "Vampiro: A Máscara 5ª edição",
+    "familia": "parada de d10 (Storyteller V5)",
+    "licenca": "fechada (World of Darkness / Paradox; editora Renegade)",
+    "fonte": "https://help.alchemyrpg.com/en/articles/10159717-vampire-the-masquerade",
+    "fontes_extras": ["https://roll20.net/compendium/vtm/Rules:Messy%20criticals", "https://roll20.net/compendium/vtm/Rules:Bestial%20failure"],
+    "confirmado": true,
+    "dados": ["d10"],
+    "rolagens": [
+      { "nome": "Teste (dados normais)", "formula": "{parada}d10>=6", "leitura": "parada = Atributo + Perícia menos a Fome" },
+      { "nome": "Teste (dados de Fome)", "formula": "{fome}d10>=6", "leitura": "rolados junto, com cor diferente; substituem dados normais" },
+      { "nome": "Teste de Despertar (Rouse)", "formula": "1d10>=6", "leitura": "falha aumenta a Fome em 1" },
+      { "nome": "Reforço de Força de Vontade", "formula": "3d10>=6", "leitura": "rerrola até 3 dados normais (nunca de Fome), custa 1 dano superficial de Força de Vontade" }
+    ],
+    "resultado": { "tipo": "sucessos", "regras": "Cada dado 6+ é um sucesso. Atingir a Dificuldade (número de sucessos) é sucesso. Cada par de 10 vale 4 sucessos no total (crítico). Crítico com algum 10 em dado de Fome: crítico confuso (messy). Falha com algum 1 em dado de Fome: falha bestial. Zero sucessos: falha total." },
+    "ficha": {
+      "atributos": [
+        { "id": "forca", "nome": "Força", "min": 1, "max": 5 },
+        { "id": "destreza", "nome": "Destreza", "min": 1, "max": 5 },
+        { "id": "vigor", "nome": "Vigor", "min": 1, "max": 5 },
+        { "id": "carisma", "nome": "Carisma", "min": 1, "max": 5 },
+        { "id": "manipulacao", "nome": "Manipulação", "min": 1, "max": 5 },
+        { "id": "autocontrole", "nome": "Autocontrole", "min": 1, "max": 5 },
+        { "id": "inteligencia", "nome": "Inteligência", "min": 1, "max": 5 },
+        { "id": "raciocinio", "nome": "Raciocínio", "min": 1, "max": 5 },
+        { "id": "determinacao", "nome": "Determinação", "min": 1, "max": 5 }
+      ],
+      "pericias": [
+        { "id": "briga", "nome": "Briga", "atributo": "" },
+        { "id": "furtividade", "nome": "Furtividade", "atributo": "" },
+        { "id": "persuasao", "nome": "Persuasão", "atributo": "" },
+        { "id": "ocultismo", "nome": "Ocultismo", "atributo": "" }
+      ],
+      "recursos": [
+        { "id": "vitalidade", "nome": "Vitalidade = Vigor + 3 (dano superficial e agravado)", "tipo": "caixas" },
+        { "id": "forca_vontade", "nome": "Força de Vontade = Autocontrole + Determinação", "tipo": "caixas" },
+        { "id": "fome", "nome": "Fome (0 a 5)", "tipo": "contador" },
+        { "id": "humanidade", "nome": "Humanidade (começa em 7) e Máculas", "tipo": "caixas" },
+        { "id": "potencia_sangue", "nome": "Potência do Sangue", "tipo": "contador" }
+      ],
+      "outros": ["Clã", "Disciplinas (1 a 5)", "Ambição e Desejo", "Predador", "Caixas de dano com dois tipos de marca (superficial e agravado)"]
+    },
+    "turnos": "Combate em turnos narrativos; conflitos usam testes resistidos. Ordem de ação não levantada nesta pesquisa.",
+    "condicoes": ["Prejudicado (Vitalidade ou Força de Vontade cheias)", "Frenesi", "Torpor", "Fome 5"],
+    "observacoes": "A notação precisa permitir duas paradas de cores diferentes na mesma rolagem e uma regra de 'pares de 10'. Teste de Remorso no fim da sessão para Humanidade. Ordem de iniciativa e lista completa de perícias não confirmadas. Nomes das perícias e atributos em português seguem a tradução usual, não conferida no livro."
+  },
+  {
+    "id": "wod_classico",
+    "nome": "Mundo das Trevas clássico (Lobisomem: O Apocalipse e afins)",
+    "familia": "parada de d10 com dificuldade (Storyteller)",
+    "licenca": "fechada (World of Darkness / Paradox)",
+    "fonte": "https://owod.acrowinspace.com.de/Mechanical-References/Actions",
+    "fontes_extras": ["https://wiki.roll20.net/CWoD"],
+    "confirmado": true,
+    "dados": ["d10"],
+    "rolagens": [
+      { "nome": "Teste", "formula": "{parada}d10>={dificuldade}", "leitura": "parada = traços pedidos (normalmente Atributo + Habilidade); dificuldade de 3 a 9" },
+      { "nome": "Teste de traço único (Fúria, Gnose, Força de Vontade)", "formula": "{parada}d10>={dificuldade}", "leitura": "usa só o valor do traço" }
+    ],
+    "resultado": { "tipo": "sucessos", "regras": "Cada dado igual ou maior que a dificuldade é um sucesso; 10 sempre é sucesso. Cada 1 cancela um sucesso. Sem sucessos e com 1: falha crítica (botch). 1 sucesso: marginal; 3: completo; 5: excepcional. Gastar Força de Vontade dá um sucesso automático (1 por turno)." },
+    "ficha": {
+      "atributos": [
+        { "id": "forca", "nome": "Força", "min": 1, "max": 5 },
+        { "id": "destreza", "nome": "Destreza", "min": 1, "max": 5 },
+        { "id": "vigor", "nome": "Vigor", "min": 1, "max": 5 },
+        { "id": "carisma", "nome": "Carisma", "min": 1, "max": 5 },
+        { "id": "manipulacao", "nome": "Manipulação", "min": 1, "max": 5 },
+        { "id": "aparencia", "nome": "Aparência", "min": 1, "max": 5 },
+        { "id": "percepcao", "nome": "Percepção", "min": 1, "max": 5 },
+        { "id": "inteligencia", "nome": "Inteligência", "min": 1, "max": 5 },
+        { "id": "raciocinio", "nome": "Raciocínio", "min": 1, "max": 5 }
+      ],
+      "pericias": [],
+      "recursos": [
+        { "id": "vitalidade", "nome": "Níveis de vitalidade (com penalidade de parada)", "tipo": "caixas" },
+        { "id": "furia", "nome": "Fúria (até 10)", "tipo": "caixas" },
+        { "id": "gnose", "nome": "Gnose (até 10)", "tipo": "caixas" },
+        { "id": "forca_vontade", "nome": "Força de Vontade (até 10, permanente e temporária)", "tipo": "caixas" }
+      ],
+      "outros": ["Talentos, Perícias e Conhecimentos (0 a 5)", "Antecedentes", "Dons", "Renome"]
+    },
+    "turnos": "Rodadas de combate com iniciativa; fórmula de iniciativa (d10 + Destreza + Raciocínio na versão revisada) não confirmada nesta pesquisa.",
+    "condicoes": ["Escoriado", "Machucado", "Ferido", "Ferido gravemente", "Espancado", "Aleijado", "Incapacitado"],
+    "observacoes": "Sucesso automático quando a parada é maior ou igual à dificuldade fora de combate. A regra '1 cancela sucesso' não cabe na notação: o motor precisa de um modificador de cancelamento (sugestão: >=N com 'c1'). Nomes dos níveis de vitalidade seguem tradução usual, não conferida; as penalidades numéricas não foram levantadas."
+  },
+  {
+    "id": "shadowrun6",
+    "nome": "Shadowrun 6ª edição (Sixth World)",
+    "familia": "parada de d6",
+    "licenca": "fechada (Catalyst Game Labs)",
+    "fonte": "https://www.worldanvil.com/w/shadowland/a/rules-primer",
+    "fontes_extras": ["https://www.worldanvil.com/w/shadowrun-kildude28/a/attributes-article"],
+    "confirmado": true,
+    "dados": ["d6"],
+    "rolagens": [
+      { "nome": "Teste", "formula": "{parada}d6>=5", "leitura": "parada = Perícia + Atributo (ou dois Atributos) + modificadores; conta acertos" },
+      { "nome": "Iniciativa", "formula": "{dados_ini}d6+{mod}", "leitura": "{mod} = Reação + Intuição; dados de iniciativa definem ações maiores e menores" },
+      { "nome": "Parada explosiva (gasto de Edge)", "formula": "{parada}d6!>=5", "leitura": "6 explode" }
+    ],
+    "resultado": { "tipo": "sucessos", "regras": "5 e 6 são acertos. Atingir o limiar (número de acertos) é sucesso. Falha técnica (glitch): mais da metade dos dados mostra 1. Falha técnica crítica: glitch com zero acertos." },
+    "ficha": {
+      "atributos": [
+        { "id": "cor", "nome": "Corpo", "min": 1, "max": 6 },
+        { "id": "agi", "nome": "Agilidade", "min": 1, "max": 6 },
+        { "id": "rea", "nome": "Reação", "min": 1, "max": 6 },
+        { "id": "for", "nome": "Força", "min": 1, "max": 6 },
+        { "id": "von", "nome": "Vontade", "min": 1, "max": 6 },
+        { "id": "log", "nome": "Lógica", "min": 1, "max": 6 },
+        { "id": "int", "nome": "Intuição", "min": 1, "max": 6 },
+        { "id": "car", "nome": "Carisma", "min": 1, "max": 6 },
+        { "id": "edge", "nome": "Edge", "min": 1, "max": 7 },
+        { "id": "mag", "nome": "Magia", "min": 0, "max": 6 },
+        { "id": "res", "nome": "Ressonância", "min": 0, "max": 6 }
+      ],
+      "pericias": [],
+      "recursos": [
+        { "id": "monitor_fisico", "nome": "Monitor de condição físico", "tipo": "caixas" },
+        { "id": "monitor_atordoamento", "nome": "Monitor de condição de atordoamento", "tipo": "caixas" },
+        { "id": "edge_pontos", "nome": "Pontos de Edge", "tipo": "contador" },
+        { "id": "essencia", "nome": "Essência", "tipo": "numero" }
+      ],
+      "outros": ["-1 na parada a cada 3 caixas marcadas", "Implantes, equipamento, contatos"]
+    },
+    "turnos": "Iniciativa = Reação + Intuição + dados de iniciativa. Ações maiores e menores por turno conforme os dados de iniciativa.",
+    "condicoes": ["Atordoado", "Caído", "Inconsciente", "Morrendo"],
+    "observacoes": "Edge é ganho por vantagem tática e gasto uma vez por ação: +3 iniciativa (1), rerrolar dado do oponente (1), +1 num dado (1), rerrolar todos os não acertos (4), parada explosiva (4). A regra de glitch não cabe na notação (o motor precisa contar 1 junto com os acertos). Fórmulas dos monitores de condição e lista de condições não confirmadas; atributos máximos variam por metatipo."
+  },
+  {
+    "id": "savage_worlds",
+    "nome": "Savage Worlds (Edição Aventura, SWADE)",
+    "familia": "passo de dado com explosão",
+    "licenca": "fechada (Pinnacle Entertainment Group; Test Drive gratuito)",
+    "fonte": "https://en.wikipedia.org/wiki/Savage_Worlds",
+    "confirmado": true,
+    "dados": ["d4", "d6", "d8", "d10", "d12", "d20", "baralho de 54 cartas"],
+    "rolagens": [
+      { "nome": "Dado de traço", "formula": "1d{traco}!+{mod}", "leitura": "dado do atributo ou perícia (d4 a d12), explode no máximo" },
+      { "nome": "Dado selvagem (Wild Die)", "formula": "1d6!+{mod}", "leitura": "rolado junto pelos Carteados (Wild Cards); usa o maior dos dois" },
+      { "nome": "Dano", "formula": "1d{forca}!+1d6!", "leitura": "exemplo de arma corpo a corpo; dados de dano também explodem" }
+    ],
+    "resultado": { "tipo": "faixas", "regras": "Número-alvo padrão 4. Igual ou acima: sucesso. Cada 4 acima do alvo é uma ampliação (raise). 1 natural no dado de traço é falha; 1 nos dois dados (traço e selvagem) é falha crítica." },
+    "ficha": {
+      "atributos": [
+        { "id": "agi", "nome": "Agilidade", "min": 4, "max": 12 },
+        { "id": "ast", "nome": "Astúcia", "min": 4, "max": 12 },
+        { "id": "esp", "nome": "Espírito", "min": 4, "max": 12 },
+        { "id": "for", "nome": "Força", "min": 4, "max": 12 },
+        { "id": "vig", "nome": "Vigor", "min": 4, "max": 12 }
+      ],
+      "pericias": [
+        { "id": "lutar", "nome": "Lutar", "atributo": "agi" },
+        { "id": "atirar", "nome": "Atirar", "atributo": "agi" },
+        { "id": "notar", "nome": "Notar", "atributo": "ast" },
+        { "id": "furtividade", "nome": "Furtividade", "atributo": "agi" }
+      ],
+      "recursos": [
+        { "id": "bennies", "nome": "Bennies (normalmente 3 por sessão)", "tipo": "contador" },
+        { "id": "ferimentos", "nome": "Ferimentos", "tipo": "caixas" },
+        { "id": "fadiga", "nome": "Fadiga", "tipo": "caixas" }
+      ],
+      "outros": ["Aparar", "Resistência", "Movimentação", "Vantagens e Complicações", "Valores de atributo são tipos de dado (d4, d6, d8, d10, d12)"]
+    },
+    "turnos": "Iniciativa por cartas de baralho comum com dois curingas: maior carta age primeiro, empate pelo naipe. Curinga dá +2 em testes de traço e dano na rodada e permite agir quando quiser. Cartas são distribuídas toda rodada.",
+    "condicoes": ["Abalado", "Distraído", "Vulnerável", "Atordoado", "Agarrado", "Incapacitado"],
+    "observacoes": "'Usar o maior entre dado de traço e dado selvagem' não cabe direto na notação (seria {1d8!,1d6!}kh1): o motor precisa de agrupamento. A mesa precisa de baralho de iniciativa com naipes e curingas. Condições, ferimentos e nomes de perícias não foram confirmados na fonte (Wikipedia não traz); nomes em português seguem a tradução brasileira usual."
+  },
+  {
+    "id": "gurps4e",
+    "nome": "GURPS 4ª edição",
+    "familia": "3d6 rolar abaixo",
+    "licenca": "fechada (Steve Jackson Games; GURPS Lite gratuito)",
+    "fonte": "https://gurps.fandom.com/wiki/Success_Roll",
+    "fontes_extras": ["https://sjgames.com/gurps/Lite"],
+    "confirmado": true,
+    "dados": ["d6"],
+    "rolagens": [
+      { "nome": "Teste de sucesso", "formula": "3d6", "leitura": "sucesso se resultado <= nível de habilidade efetivo" },
+      { "nome": "Dano", "formula": "2d6+{mod}", "leitura": "dano expresso em dados de d6 com somas (ex.: 1d+2)" }
+    ],
+    "resultado": { "tipo": "faixas", "regras": "Rolar igual ou abaixo da habilidade efetiva. Sucesso crítico: 3 ou 4 sempre; 5 com habilidade 15; 6 com 16 ou mais. Falha crítica: 18 sempre; 17 com habilidade 15 ou menos; ou qualquer resultado 10 ou mais acima da habilidade." },
+    "ficha": {
+      "atributos": [
+        { "id": "st", "nome": "ST (Força)", "min": 1, "max": 20 },
+        { "id": "dx", "nome": "DX (Destreza)", "min": 1, "max": 20 },
+        { "id": "iq", "nome": "IQ (Inteligência)", "min": 1, "max": 20 },
+        { "id": "ht", "nome": "HT (Vitalidade)", "min": 1, "max": 20 }
+      ],
+      "pericias": [],
+      "recursos": [
+        { "id": "pv", "nome": "Pontos de vida (HP)", "tipo": "barra" },
+        { "id": "pf", "nome": "Pontos de fadiga (FP)", "tipo": "barra" }
+      ],
+      "outros": ["Vontade, Percepção, Velocidade Básica, Deslocamento", "Vantagens e desvantagens com custo em pontos", "Perícias com nível próprio", "Total de pontos de personagem"]
+    },
+    "turnos": "Ordem por Velocidade Básica (não confirmado nesta pesquisa); uma manobra por turno.",
+    "condicoes": ["Atordoado", "Caído", "Inconsciente"],
+    "observacoes": "A margem de sucesso (habilidade menos resultado) importa para várias regras; o motor deve mostrar a margem. Atributos podem passar de 20; a faixa 1 a 20 é só sugestão de interface. Ordem de combate e condições não confirmadas na fonte."
+  },
+  {
+    "id": "fate_core",
+    "nome": "Fate Core",
+    "familia": "Fate (4dF)",
+    "licenca": "CC-BY-3.0",
+    "fonte": "https://fate-srd.com/fate-core/taking-action-dice-ladder",
+    "fontes_extras": ["https://fate-srd.com/fate-core/four-outcomes", "https://fate-srd.com/fate-core/character-sheet"],
+    "confirmado": true,
+    "dados": ["dF"],
+    "rolagens": [
+      { "nome": "Rolagem de perícia", "formula": "4dF+{mod}", "leitura": "cada + vale +1, branco 0, - vale -1; resultado de -4 a +4 mais a perícia" }
+    ],
+    "resultado": { "tipo": "fate", "regras": "Comparar com a oposição em tensões (shifts). Abaixo: falha (ou sucesso a um custo). Empate: efeito parcial. 1 ou 2 tensões: sucesso. 3 ou mais: sucesso com estilo. Escada: +8 Lendário, +7 Épico, +6 Fantástico, +5 Excepcional, +4 Ótimo, +3 Bom, +2 Razoável, +1 Regular, +0 Medíocre, -1 Ruim, -2 Terrível." },
+    "ficha": {
+      "atributos": [],
+      "pericias": [
+        { "id": "atletismo", "nome": "Atletismo", "atributo": "" },
+        { "id": "lutar", "nome": "Lutar", "atributo": "" },
+        { "id": "notar", "nome": "Notar", "atributo": "" },
+        { "id": "vontade", "nome": "Vontade", "atributo": "" },
+        { "id": "vigor", "nome": "Vigor", "atributo": "" }
+      ],
+      "recursos": [
+        { "id": "pontos_destino", "nome": "Pontos de destino (recarga define o inicial)", "tipo": "contador" },
+        { "id": "estresse_fisico", "nome": "Estresse físico", "tipo": "caixas" },
+        { "id": "estresse_mental", "nome": "Estresse mental", "tipo": "caixas" },
+        { "id": "consequencias", "nome": "Consequências (suave, moderada, severa)", "tipo": "texto" }
+      ],
+      "outros": ["Aspectos (conceito, dificuldade e outros) em texto livre", "Façanhas", "Recarga", "Aspectos de cena criados na mesa"]
+    },
+    "turnos": "Quatro ações: superar, criar vantagem, atacar e defender. Ordem em conflito não levantada nesta pesquisa.",
+    "condicoes": [],
+    "observacoes": "Estresse zera no fim do conflito; consequências viram aspectos na ficha. Invocar aspecto custa ponto de destino (+2 ou rerrolar); aceitar forçar (compel) dá ponto. Valores das consequências (2, 4, 6) e caixas de estresse padrão não confirmados nas páginas lidas. A mesa precisa de 'aspectos' como cartões de texto na cena com caixas de invocação grátis."
+  },
+  {
+    "id": "fae",
+    "nome": "Fate Acelerado (Fate Accelerated Edition)",
+    "familia": "Fate (4dF)",
+    "licenca": "CC-BY-3.0",
+    "fonte": "https://fate-srd.com/fate-accelerated/who-do-you-want-be",
+    "confirmado": true,
+    "dados": ["dF"],
+    "rolagens": [
+      { "nome": "Rolagem de abordagem", "formula": "4dF+{mod}", "leitura": "{mod} = abordagem + façanha (normalmente +2)" }
+    ],
+    "resultado": { "tipo": "fate", "regras": "Mesmas quatro saídas do Fate Core: falha, empate, sucesso, sucesso com estilo (3+ tensões)." },
+    "ficha": {
+      "atributos": [
+        { "id": "cuidadoso", "nome": "Cuidadoso", "min": 0, "max": 3 },
+        { "id": "esperto", "nome": "Esperto", "min": 0, "max": 3 },
+        { "id": "estiloso", "nome": "Estiloso", "min": 0, "max": 3 },
+        { "id": "poderoso", "nome": "Poderoso", "min": 0, "max": 3 },
+        { "id": "rapido", "nome": "Rápido", "min": 0, "max": 3 },
+        { "id": "sorrateiro", "nome": "Sorrateiro", "min": 0, "max": 3 }
+      ],
+      "pericias": [],
+      "recursos": [
+        { "id": "pontos_destino", "nome": "Pontos de destino (recarga inicial 3)", "tipo": "contador" },
+        { "id": "estresse", "nome": "Estresse", "tipo": "caixas" },
+        { "id": "consequencias", "nome": "Consequências", "tipo": "texto" }
+      ],
+      "outros": ["Distribuição inicial: um Bom (+3), dois Razoável (+2), dois Regular (+1), um Medíocre (+0)", "Aspectos", "Façanhas (recarga cai 1 por façanha além de 3, mínimo 1)"]
+    },
+    "turnos": "Igual ao Fate Core.",
+    "condicoes": [],
+    "observacoes": "Nomes das abordagens em português seguem a tradução brasileira usual (originais: Careful, Clever, Flashy, Forceful, Quick, Sneaky). Quantidade de caixas de estresse e consequências não confirmadas na página lida."
+  },
+  {
+    "id": "pbta",
+    "nome": "Powered by the Apocalypse (Apocalypse World, Dungeon World, Monster of the Week)",
+    "familia": "2d6 com faixas",
+    "licenca": "Dungeon World: CC-BY-3.0; Apocalypse World e Monster of the Week: fechadas",
+    "fonte": "https://acodispo.github.io/Dungeon-World-HTML-SRD/moves",
+    "fontes_extras": ["https://asacolips.gitbook.io/pbta-system/pbta-sheet-presets-and-examples/apocalypse-world", "https://blakewatson.com/journal/monster-of-the-week-game-introduction-and-rules-summary/"],
+    "confirmado": true,
+    "dados": ["d4", "d6", "d8", "d10", "d12"],
+    "rolagens": [
+      { "nome": "Movimento (rolar + atributo)", "formula": "2d6+{mod}", "leitura": "10+ sucesso total; 7 a 9 sucesso parcial com custo; 6 ou menos falha e o MC faz um movimento" },
+      { "nome": "Dano (Dungeon World)", "formula": "1d10+{mod}", "leitura": "dado de dano depende da classe" }
+    ],
+    "resultado": { "tipo": "faixas", "regras": "10+: acerto total. 7-9: acerto parcial. 6-: erro (em Monster of the Week e Dungeon World marca experiência)." },
+    "ficha": {
+      "atributos": [
+        { "id": "cool", "nome": "Frieza (AW, MotW)", "min": -1, "max": 3 },
+        { "id": "hard", "nome": "Dureza (AW)", "min": -1, "max": 3 },
+        { "id": "hot", "nome": "Charme/Atração (AW)", "min": -1, "max": 3 },
+        { "id": "sharp", "nome": "Perspicácia (AW, MotW)", "min": -1, "max": 3 },
+        { "id": "weird", "nome": "Estranheza (AW, MotW)", "min": -1, "max": 3 },
+        { "id": "charm", "nome": "Charme (MotW)", "min": -1, "max": 3 },
+        { "id": "tough", "nome": "Força bruta (MotW)", "min": -1, "max": 3 },
+        { "id": "str", "nome": "FOR (DW)", "min": 3, "max": 18 },
+        { "id": "dex", "nome": "DES (DW)", "min": 3, "max": 18 },
+        { "id": "con", "nome": "CON (DW)", "min": 3, "max": 18 },
+        { "id": "int", "nome": "INT (DW)", "min": 3, "max": 18 },
+        { "id": "wis", "nome": "SAB (DW)", "min": 3, "max": 18 },
+        { "id": "cha", "nome": "CAR (DW)", "min": 3, "max": 18 }
+      ],
+      "pericias": [],
+      "recursos": [
+        { "id": "harm_aw", "nome": "Dano em relógio de 6 segmentos (AW)", "tipo": "relogio" },
+        { "id": "harm_motw", "nome": "Dano 0 a 7, instável a partir de 4 (MotW)", "tipo": "caixas" },
+        { "id": "sorte_motw", "nome": "Sorte (MotW)", "tipo": "caixas" },
+        { "id": "xp", "nome": "Experiência (5 para avançar em AW e MotW)", "tipo": "caixas" },
+        { "id": "hold", "nome": "Reserva (hold)", "tipo": "contador" },
+        { "id": "pv_dw", "nome": "Pontos de vida (DW)", "tipo": "barra" }
+      ],
+      "outros": ["Cartilha (playbook) com movimentos próprios", "Hx (AW) ou Vínculos (DW)", "Movimentos básicos e de cartilha como cartas clicáveis"]
+    },
+    "turnos": "Sem iniciativa: a conversa segue a ficção; o MC passa a vez e faz movimentos quando os jogadores falham ou olham para ele.",
+    "condicoes": ["Estabilizado (AW)", "Despedaçado -1 Frieza (AW)", "Aleijado -1 Dureza (AW)", "Desfigurado -1 Charme (AW)", "Quebrado -1 Perspicácia (AW)"],
+    "observacoes": "Família inteira usa 2d6+atributo com as mesmas faixas; a mesa deve permitir cadastrar movimentos com texto para cada faixa. Em DW o atributo vira modificador (-3 a +3). Nomes dos atributos em português são traduções livres. Sorte de MotW: marca para evitar dano ou mudar a rolagem para 12; número de caixas não confirmado. Ganchos de dano por classe de DW não levantados."
+  },
+  {
+    "id": "blades",
+    "nome": "Blades in the Dark (Forged in the Dark)",
+    "familia": "parada de d6, maior dado",
+    "licenca": "CC-BY-3.0",
+    "fonte": "https://raw.githubusercontent.com/amazingrando/blades-in-the-dark-srd-content/master/Blades-in-the-Dark-SRD.md",
+    "fontes_extras": ["https://bladesinthedark.com/node/33", "https://roll20.net/compendium/BITD/Rules:The%20Core%20System?expansion=0"],
+    "confirmado": true,
+    "dados": ["d6"],
+    "rolagens": [
+      { "nome": "Ação", "formula": "{acao}d6kh1", "leitura": "parada = nível da ação (0 a 4) + bônus" },
+      { "nome": "Ação com zero dados", "formula": "2d6kl1", "leitura": "usa o menor; sem crítico" },
+      { "nome": "Resistência", "formula": "{atributo}d6kh1", "leitura": "estresse sofrido = 6 menos o maior dado; crítico limpa 1 estresse" },
+      { "nome": "Sorte (fortuna)", "formula": "{nivel}d6kh1", "leitura": "mestre rola para resultados incertos" }
+    ],
+    "resultado": { "tipo": "faixas", "regras": "Maior dado 6: sucesso total. 4 ou 5: sucesso parcial com consequência. 1 a 3: resultado ruim. Dois ou mais 6: crítico. Posição (controlada, arriscada, desesperada) e efeito (limitado, padrão, grande) são definidos antes de rolar." },
+    "ficha": {
+      "atributos": [
+        { "id": "insight", "nome": "Perspicácia", "min": 0, "max": 4 },
+        { "id": "prowess", "nome": "Destreza física", "min": 0, "max": 4 },
+        { "id": "resolve", "nome": "Determinação", "min": 0, "max": 4 }
+      ],
+      "pericias": [
+        { "id": "hunt", "nome": "Caçar", "atributo": "insight" },
+        { "id": "study", "nome": "Estudar", "atributo": "insight" },
+        { "id": "survey", "nome": "Observar", "atributo": "insight" },
+        { "id": "tinker", "nome": "Consertar", "atributo": "insight" },
+        { "id": "finesse", "nome": "Delicadeza", "atributo": "prowess" },
+        { "id": "prowl", "nome": "Espreitar", "atributo": "prowess" },
+        { "id": "skirmish", "nome": "Lutar", "atributo": "prowess" },
+        { "id": "wreck", "nome": "Destruir", "atributo": "prowess" },
+        { "id": "attune", "nome": "Sintonizar", "atributo": "resolve" },
+        { "id": "command", "nome": "Comandar", "atributo": "resolve" },
+        { "id": "consort", "nome": "Socializar", "atributo": "resolve" },
+        { "id": "sway", "nome": "Persuadir", "atributo": "resolve" }
+      ],
+      "recursos": [
+        { "id": "estresse", "nome": "Estresse", "tipo": "caixas" },
+        { "id": "trauma", "nome": "Trauma (4 aposenta)", "tipo": "caixas" },
+        { "id": "dano", "nome": "Dano em níveis 1 a 3 (4 fatal)", "tipo": "texto" },
+        { "id": "relogios", "nome": "Relógios de progresso (4, 6 ou 8 segmentos)", "tipo": "relogio" },
+        { "id": "carga", "nome": "Carga de equipamento", "tipo": "caixas" }
+      ],
+      "outros": ["Ficha do bando (crew) com reputação, calor, moedas", "Barganha do Diabo (+1 dado com custo)", "Forçar-se: 2 estresse para +1 dado ou +1 efeito"]
+    },
+    "turnos": "Sem iniciativa: cena guiada pela ficção; o mestre define posição e efeito a cada ação.",
+    "condicoes": ["Traumas (ex.: Frio, Assombrado, Obcecado, Paranoico)"],
+    "observacoes": "Tamanho do trilho de estresse (9 no livro) não aparece no trecho lido do SRD; marcado para conferir. Nomes de ações e atributos em português são traduções livres. Exemplos de traumas não conferidos. A mesa precisa de relógios de progresso visíveis para todos."
+  },
+  {
+    "id": "ironsworn",
+    "nome": "Ironsworn e Ironsworn: Starforged",
+    "familia": "d6 contra 2d10",
+    "licenca": "CC-BY-4.0 (SRD/Reference Guide; texto completo CC-BY-NC-SA-4.0 para uso não comercial)",
+    "fonte": "https://tedtschopp.github.io/Ironsworn-SRD/Ironsworn%20SRD.html",
+    "fontes_extras": ["https://tomkinpress.com/pages/licensing"],
+    "confirmado": true,
+    "dados": ["d6", "d10", "d100"],
+    "rolagens": [
+      { "nome": "Dado de ação", "formula": "1d6+{mod}", "leitura": "{mod} = atributo + bônus; total limitado a 10" },
+      { "nome": "Dados de desafio", "formula": "2d10", "leitura": "comparar cada um com o total de ação" },
+      { "nome": "Rolagem de progresso", "formula": "2d10", "leitura": "comparar com caixas completas do trilho de progresso" },
+      { "nome": "Oráculo", "formula": "1d100", "leitura": "consulta em tabela" }
+    ],
+    "resultado": { "tipo": "faixas", "regras": "Ação maior que os dois dados de desafio: acerto forte. Maior que só um: acerto fraco. Nenhum: erro. Empate favorece o desafio. Dados de desafio iguais: reviravolta (oportunidade no acerto, complicação no erro)." },
+    "ficha": {
+      "atributos": [
+        { "id": "edge", "nome": "Agilidade (Edge)", "min": 1, "max": 3 },
+        { "id": "heart", "nome": "Coração (Heart)", "min": 1, "max": 3 },
+        { "id": "iron", "nome": "Ferro (Iron)", "min": 1, "max": 3 },
+        { "id": "shadow", "nome": "Sombra (Shadow)", "min": 1, "max": 3 },
+        { "id": "wits", "nome": "Astúcia (Wits)", "min": 1, "max": 3 }
+      ],
+      "pericias": [],
+      "recursos": [
+        { "id": "saude", "nome": "Saúde (0 a 5)", "tipo": "contador" },
+        { "id": "espirito", "nome": "Espírito (0 a 5)", "tipo": "contador" },
+        { "id": "suprimento", "nome": "Suprimento (0 a 5)", "tipo": "contador" },
+        { "id": "momento", "nome": "Momento (-6 a +10, começa em +2)", "tipo": "contador" },
+        { "id": "progresso", "nome": "Trilhos de progresso (10 caixas de 4 marcas)", "tipo": "trilho" }
+      ],
+      "outros": ["Votos com nível (problemático, perigoso, formidável, extremo, épico)", "Cartas de recurso (assets)", "Debilidades", "Vínculos"]
+    },
+    "turnos": "Sem iniciativa: quem tem a iniciativa na luta age; jogo funciona até sozinho, com oráculos.",
+    "condicoes": ["Ferido", "Abalado", "Sem suprimento", "Aleijado", "Corrompido"],
+    "observacoes": "Queimar momento: cancela dados de desafio menores que o momento e reinicia para +2. A notação precisa de 'comparar com dois dados' em uma só rolagem com três dados de cores diferentes. A faixa dos atributos (1 a 3) e as debilidades listadas não foram confirmadas no trecho lido. Starforged usa as mesmas bases com trilhos de legado; não detalhado aqui."
+  },
+  {
+    "id": "cyberpunk_red",
+    "nome": "Cyberpunk RED",
+    "familia": "d10 + atributo + perícia",
+    "licenca": "fechada (R. Talsorian Games; regras rápidas gratuitas)",
+    "fonte": "https://roll20.net/compendium/cpunk/Playing%20the%20Game",
+    "confirmado": true,
+    "dados": ["d6", "d10"],
+    "rolagens": [
+      { "nome": "Teste de perícia", "formula": "1d10+{mod}", "leitura": "{mod} = ATRIBUTO + Perícia; contra VD ou teste oposto (defensor vence empate)" },
+      { "nome": "Iniciativa", "formula": "1d10+{mod}", "leitura": "{mod} = REF" },
+      { "nome": "Dano de arma", "formula": "3d6", "leitura": "dado de dano varia pela arma (d6)" }
+    ],
+    "resultado": { "tipo": "soma", "regras": "VD: Cotidiano 13, Difícil 15, Profissional 17, Heroico 21, Incrível 24. 10 natural: rola mais 1d10 e soma (uma vez só). 1 natural: rola mais 1d10 e subtrai (uma vez só)." },
+    "ficha": {
+      "atributos": [
+        { "id": "int", "nome": "INT", "min": 2, "max": 8 },
+        { "id": "ref", "nome": "REF", "min": 2, "max": 8 },
+        { "id": "des", "nome": "DES", "min": 2, "max": 8 },
+        { "id": "tec", "nome": "TEC", "min": 2, "max": 8 },
+        { "id": "fri", "nome": "FRI (Cool)", "min": 2, "max": 8 },
+        { "id": "von", "nome": "VON (Will)", "min": 2, "max": 8 },
+        { "id": "sor", "nome": "SOR (Luck)", "min": 2, "max": 8 },
+        { "id": "mov", "nome": "MOV", "min": 2, "max": 8 },
+        { "id": "cor", "nome": "COR (Body)", "min": 2, "max": 8 },
+        { "id": "emp", "nome": "EMP", "min": 2, "max": 8 }
+      ],
+      "pericias": [],
+      "recursos": [
+        { "id": "pv", "nome": "Pontos de vida", "tipo": "barra" },
+        { "id": "humanidade", "nome": "Humanidade", "tipo": "barra" },
+        { "id": "sorte", "nome": "Pontos de Sorte", "tipo": "contador" },
+        { "id": "blindagem", "nome": "Pontos de blindagem (SP) cabeça e corpo", "tipo": "numero" }
+      ],
+      "outros": ["Função (Role) e habilidade de função", "Implantes cibernéticos", "Ferimento sério com metade dos PV ou menos (-2); mortalmente ferido abaixo de 1 (-4, testes contra morte)"]
+    },
+    "turnos": "Iniciativa = REF + 1d10. Ordem decrescente.",
+    "condicoes": ["Gravemente ferido", "Mortalmente ferido", "Ferimentos críticos"],
+    "observacoes": "O crítico rola só um dado extra, sem explodir de novo: a explosão '!' não serve; o motor precisa de 'explodir uma vez' (sugestão: !1) e da versão negativa no 1. Faixa de atributos 2 a 8 e humanidade não confirmadas na página lida. Siglas em português são sugestões."
+  },
+  {
+    "id": "genesys_swffg",
+    "nome": "Star Wars RPG (FFG) e Genesys (dados narrativos)",
+    "familia": "dados narrativos",
+    "licenca": "fechada (Fantasy Flight Games / Edge Studio)",
+    "fonte": "https://gist.github.com/FilBot3/b3154ff363832d2c3dcfc67902cc0b9e",
+    "fontes_extras": ["https://swrpg-wiki.pages.dev/players-guide/the-dice", "https://www.fantasyflightgames.com/en/products/genesys/"],
+    "confirmado": true,
+    "dados": ["dHAB", "dPRO", "dDIF", "dDES", "dBON", "dREV", "dFOR", "d100", "d10"],
+    "dados_especiais": [
+      { "id": "dBON", "nome": "Bônus (Boost, azul, d6)", "faces": ["vazio", "vazio", "sucesso", "sucesso+vantagem", "vantagem+vantagem", "vantagem"] },
+      { "id": "dREV", "nome": "Revés (Setback, preto, d6)", "faces": ["vazio", "vazio", "falha", "falha", "ameaça", "ameaça"] },
+      { "id": "dHAB", "nome": "Habilidade (Ability, verde, d8)", "faces": ["vazio", "sucesso", "sucesso", "sucesso+sucesso", "vantagem", "vantagem", "sucesso+vantagem", "vantagem+vantagem"] },
+      { "id": "dDIF", "nome": "Dificuldade (Difficulty, roxo, d8)", "faces": ["vazio", "falha", "falha+falha", "ameaça", "ameaça", "ameaça", "ameaça+ameaça", "falha+ameaça"] },
+      { "id": "dPRO", "nome": "Proficiência (Proficiency, amarelo, d12)", "faces": ["vazio", "sucesso", "sucesso", "sucesso+sucesso", "sucesso+sucesso", "vantagem", "sucesso+vantagem", "sucesso+vantagem", "sucesso+vantagem", "vantagem+vantagem", "vantagem+vantagem", "triunfo"] },
+      { "id": "dDES", "nome": "Desafio (Challenge, vermelho, d12)", "faces": ["vazio", "falha", "falha", "falha+falha", "falha+falha", "ameaça", "ameaça", "falha+ameaça", "falha+ameaça", "ameaça+ameaça", "ameaça+ameaça", "desespero"] },
+      { "id": "dFOR", "nome": "Força (Force, branco, d12, só Star Wars)", "confirmado": false, "faces": ["lado sombrio", "lado sombrio", "lado sombrio", "lado sombrio", "lado sombrio", "lado sombrio", "lado sombrio+lado sombrio", "lado luminoso", "lado luminoso", "lado luminoso+lado luminoso", "lado luminoso+lado luminoso", "lado luminoso+lado luminoso"] }
+    ],
+    "rolagens": [
+      { "nome": "Teste de perícia", "formula": "{verdes}dHAB+{amarelos}dPRO+{roxos}dDIF+{vermelhos}dDES+{azuis}dBON+{pretos}dREV", "leitura": "maior entre característica e perícia define o total de dados positivos; o menor deles vira dados amarelos" },
+      { "nome": "Dado de Força", "formula": "{forca}dFOR", "leitura": "conta pontos de lado luminoso e sombrio" },
+      { "nome": "Ferimento crítico", "formula": "1d100+{mod}", "leitura": "consulta em tabela" },
+      { "nome": "Iniciativa", "formula": "{verdes}dHAB+{amarelos}dPRO", "leitura": "perícia Calma ou Vigilância; ordena por sucessos e depois vantagens" }
+    ],
+    "resultado": { "tipo": "sucessos", "regras": "Somar símbolos e cancelar: cada falha anula um sucesso; cada ameaça anula uma vantagem. Sobrou sucesso: o teste passa. Vantagem e ameaça sobrando geram efeitos extras. Triunfo conta como sucesso e dá efeito especial; desespero conta como falha e dá efeito ruim especial; eles não se anulam entre si." },
+    "ficha": {
+      "atributos": [
+        { "id": "vigor", "nome": "Vigor (Brawn)", "min": 1, "max": 6 },
+        { "id": "agilidade", "nome": "Agilidade", "min": 1, "max": 6 },
+        { "id": "intelecto", "nome": "Intelecto", "min": 1, "max": 6 },
+        { "id": "astucia", "nome": "Astúcia (Cunning)", "min": 1, "max": 6 },
+        { "id": "vontade", "nome": "Vontade (Willpower)", "min": 1, "max": 6 },
+        { "id": "presenca", "nome": "Presença", "min": 1, "max": 6 }
+      ],
+      "pericias": [],
+      "recursos": [
+        { "id": "ferimentos", "nome": "Limite de ferimentos", "tipo": "barra" },
+        { "id": "tensao", "nome": "Limite de tensão (strain)", "tipo": "barra" },
+        { "id": "destino", "nome": "Pontos de destino (fichas claras e escuras)", "tipo": "fichas_duplas" }
+      ],
+      "outros": ["Absorção (soak)", "Defesa corpo a corpo e à distância", "Árvore de talentos", "Obrigação, Dever ou Moralidade (Star Wars)"]
+    },
+    "turnos": "Iniciativa rolada com dados narrativos; cria espaços de turno de jogadores e de PdMs, que qualquer personagem do lado pode ocupar. Cada turno: uma ação e uma manobra.",
+    "condicoes": ["Atordoado", "Desorientado", "Imobilizado", "Caído"],
+    "observacoes": "Faces dos seis dados de Genesys vêm de uma lista da comunidade (gist), consistente com a descrição de símbolos da wiki; conferir com os dados físicos. As faces do dado de Força NÃO foram confirmadas (distribuição de memória: 7 faces com lado sombrio, sendo uma dupla; 5 com lado luminoso, sendo três duplas). Faixa de atributos, iniciativa, ação/manobra e condições também sem confirmação nesta pesquisa. A mesa precisa de dados com símbolos e da contagem com cancelamento."
+  },
+  {
+    "id": "daggerheart",
+    "nome": "Daggerheart (SRD 1.0)",
+    "familia": "2d12 Esperança e Medo",
+    "licenca": "DPCGL (Darrington Press Community Gaming License)",
+    "fonte": "https://rules.omnisgm.com/en/daggerheart/srd-1.0/core-mechanics/",
+    "fontes_extras": ["https://seansbox.github.io/daggerheart-srd", "https://www.fantasygrounds.com/library/daggerheart/daggerheart-srd/introduction"],
+    "confirmado": true,
+    "dados": ["d4", "d6", "d8", "d10", "d12", "d20"],
+    "rolagens": [
+      { "nome": "Rolagem de ação (Dados de Dualidade)", "formula": "1d12+1d12+{mod}", "leitura": "um d12 é Esperança e outro é Medo (cores diferentes); soma contra Dificuldade" },
+      { "nome": "Com vantagem", "formula": "1d12+1d12+1d6+{mod}", "leitura": "vantagem soma 1d6" },
+      { "nome": "Com desvantagem", "formula": "1d12+1d12-1d6+{mod}", "leitura": "desvantagem subtrai 1d6; uma anula a outra" }
+    ],
+    "resultado": { "tipo": "faixas", "regras": "Total igual ou acima da Dificuldade: sucesso. O dado maior define o tom: com Esperança (jogador ganha 1 Esperança) ou com Medo (mestre ganha 1 Medo e há custo). Falha com Esperança: consequência menor, ganha Esperança, holofote vai ao mestre. Falha com Medo: consequência maior. Dados iguais: crítico, sucesso automático, ganha Esperança e limpa 1 Estresse; em ataque, dano crítico." },
+    "ficha": {
+      "atributos": [
+        { "id": "agilidade", "nome": "Agilidade", "min": -1, "max": 2 },
+        { "id": "forca", "nome": "Força", "min": -1, "max": 2 },
+        { "id": "acuidade", "nome": "Acuidade (Finesse)", "min": -1, "max": 2 },
+        { "id": "instinto", "nome": "Instinto", "min": -1, "max": 2 },
+        { "id": "presenca", "nome": "Presença", "min": -1, "max": 2 },
+        { "id": "conhecimento", "nome": "Conhecimento", "min": -1, "max": 2 }
+      ],
+      "pericias": [],
+      "recursos": [
+        { "id": "esperanca", "nome": "Esperança (máx. 6, do jogador)", "tipo": "fichas" },
+        { "id": "medo", "nome": "Medo (máx. 12, do mestre)", "tipo": "fichas" },
+        { "id": "pv", "nome": "Pontos de vida (marcados por limiares)", "tipo": "caixas" },
+        { "id": "estresse", "nome": "Estresse (6 iniciais, máx. 12)", "tipo": "caixas" },
+        { "id": "armadura", "nome": "Espaços de armadura", "tipo": "caixas" }
+      ],
+      "outros": ["Evasão (dificuldade para atacar o personagem)", "Limiares de dano maior e grave: abaixo do maior marca 1 PV, maior marca 2, grave marca 3", "Experiências", "Cartas de domínio", "Valores iniciais dos traços: +2, +1, +1, +0, +0, -1"]
+    },
+    "turnos": "Sem iniciativa nem número fixo de ações: o holofote passa conforme a ficção. Opcional: rastreador com fichas (3 recomendadas) para rodízio tradicional.",
+    "condicoes": ["Escondido (rolagens contra têm desvantagem)", "Contido (não se move, mas age)", "Vulnerável (rolagens contra têm vantagem)"],
+    "observacoes": "Marcar o último Estresse deixa Vulnerável; sem caixa de Estresse para marcar, marca 1 PV. A notação já cobre a soma, mas o motor precisa marcar qual d12 é Esperança e qual é Medo para decidir o tom e o crítico. Nomes em português dos traços são traduções livres. A faixa -1 a +2 é a inicial; sobe com o nível."
+  },
+  {
+    "id": "mork_borg",
+    "nome": "Mörk Borg",
+    "familia": "d20 contra DR",
+    "licenca": "fechada (Stockholm Kartell / Ockult Örtmästare; licença de terceiros permite reescrever regras)",
+    "fonte": "https://help.alchemyrpg.com/en/articles/10234184-mork-borg",
+    "fontes_extras": ["https://liberludorum.com/2021/07/05/the-mork-borg-third-party-license-you/"],
+    "confirmado": true,
+    "dados": ["d2", "d4", "d6", "d8", "d10", "d12", "d20"],
+    "rolagens": [
+      { "nome": "Teste", "formula": "1d20+{mod}", "leitura": "contra DR; DR12 é o normal (há DR10, 14, 16, 18)" },
+      { "nome": "Defesa", "formula": "1d20+{mod}", "leitura": "teste de Agilidade DR12, ajustado por inimigo e armadura" },
+      { "nome": "Iniciativa do grupo", "formula": "1d6", "leitura": "1 a 3 inimigos primeiro; 4 a 6 personagens primeiro" },
+      { "nome": "Iniciativa individual", "formula": "1d6+{mod}", "leitura": "Agilidade + d6" },
+      { "nome": "Habilidade na criação", "formula": "3d6", "leitura": "convertido em modificador -3 a +3" },
+      { "nome": "Presságios (omens)", "formula": "1d2", "leitura": "dado varia pela classe (d2 ou d4)" }
+    ],
+    "resultado": { "tipo": "soma", "regras": "Igual ou maior que a DR: sucesso. 20 natural no ataque dobra o dano e baixa um nível da armadura do alvo; 1 natural pode quebrar ou perder a arma; na defesa, 1 natural dobra o dano sofrido." },
+    "ficha": {
+      "atributos": [
+        { "id": "agilidade", "nome": "Agilidade", "min": -3, "max": 6 },
+        { "id": "presenca", "nome": "Presença", "min": -3, "max": 6 },
+        { "id": "forca", "nome": "Força", "min": -3, "max": 6 },
+        { "id": "resistencia", "nome": "Resistência (Toughness)", "min": -3, "max": 6 }
+      ],
+      "pericias": [],
+      "recursos": [
+        { "id": "pv", "nome": "Pontos de vida", "tipo": "barra" },
+        { "id": "pressagios", "nome": "Presságios", "tipo": "contador" },
+        { "id": "armadura", "nome": "Nível de armadura (0 a 3)", "tipo": "contador" },
+        { "id": "miserias", "nome": "Misérias do mundo (7 encerram o jogo)", "tipo": "caixas" }
+      ],
+      "outros": ["Classe", "Equipamento e prata", "Pergaminhos"]
+    },
+    "turnos": "Rola 1d6 para saber qual lado começa; cada um pode rolar Agilidade + d6 para ordem individual.",
+    "condicoes": [],
+    "observacoes": "Presságio pode: maximizar dano, rerrolar um dado, reduzir dano em d6, anular crítico ou falha crítica, ou baixar a DR em 4. Mestre rola um dado de fim do mundo a cada amanhecer; resultado 1 traz uma Miséria. Condições não levantadas nesta pesquisa. Nome de 'Toughness' traduzido livremente."
+  },
+  {
+    "id": "year_zero",
+    "nome": "Year Zero Engine (Alien, Vaesen, Forbidden Lands, Mutant)",
+    "familia": "parada de d6, conta seis",
+    "licenca": "Year Zero Engine Free Tabletop License (SRD); jogos completos fechados (Free League)",
+    "fonte": "https://callmepartario.github.io/og-yzesrd",
+    "fontes_extras": ["https://freeleaguepublishing.com/wp-content/uploads/2023/09/ALIEN-Evolved-Edition-Starter-Set-rules-reference-sheet-v1.1.pdf"],
+    "confirmado": true,
+    "dados": ["d6", "d8", "d10", "d12", "d66"],
+    "rolagens": [
+      { "nome": "Teste (dados base)", "formula": "{base}d6>=6", "leitura": "atributo (+ perícia em alguns jogos); cor própria" },
+      { "nome": "Teste (dados de perícia)", "formula": "{pericia}d6>=6", "leitura": "cor própria" },
+      { "nome": "Teste (dados de equipamento)", "formula": "{equip}d6>=6", "leitura": "cor própria; 1 ao forçar reduz o bônus do equipamento" },
+      { "nome": "Dados de estresse (Alien)", "formula": "{estresse}d6>=6", "leitura": "um 1 aqui dispara resposta ao estresse ou pânico" },
+      { "nome": "Pânico (Alien)", "formula": "1d6+{mod}", "leitura": "{mod} = nível de estresse menos Determinação; consulta tabela" },
+      { "nome": "Dado de artefato (Forbidden Lands)", "formula": "1d8>=6", "leitura": "d8, d10 ou d12; 6+ sucesso, 10+ vale dois" },
+      { "nome": "Tabela d66", "formula": "d66", "leitura": "dezena e unidade em d6" }
+    ],
+    "resultado": { "tipo": "sucessos", "regras": "Cada 6 é um sucesso; um basta. Forçar (push): rerrola tudo que não é 6 nem 1 de dado base, uma vez; cada 1 em dado base causa dano ou estresse conforme o atributo (varia por jogo). Sucessos extras compram efeitos." },
+    "ficha": {
+      "atributos": [
+        { "id": "forca", "nome": "Força", "min": 1, "max": 5 },
+        { "id": "agilidade", "nome": "Agilidade", "min": 1, "max": 5 },
+        { "id": "raciocinio", "nome": "Raciocínio (Wits)", "min": 1, "max": 5 },
+        { "id": "empatia", "nome": "Empatia", "min": 1, "max": 5 }
+      ],
+      "pericias": [],
+      "recursos": [
+        { "id": "saude", "nome": "Saúde / dano nos atributos", "tipo": "caixas" },
+        { "id": "estresse", "nome": "Nível de estresse (Alien)", "tipo": "contador" },
+        { "id": "ar", "nome": "Ar, comida, água, munição (dados de recurso, alguns jogos)", "tipo": "dado_recurso" }
+      ],
+      "outros": ["Talentos", "Equipamento com bônus em dados", "Condições do grupo"]
+    },
+    "turnos": "Iniciativa por cartas numeradas de 1 a 10, sacadas uma vez no início do combate; agem do menor para o maior. Em Alien: por rodada, uma ação lenta e uma rápida, ou duas rápidas.",
+    "condicoes": ["Quebrado (atributo a zero)", "Faminto", "Sedento", "Exausto", "Com frio"],
+    "observacoes": "Cada jogo muda detalhes (Vaesen usa condições físicas e mentais; Alien tem estresse e pânico; Forbidden Lands tem dados de artefato). A mesa precisa de dados por cor na mesma rolagem, de forçar mantendo 6 e 1, e de baralho de iniciativa 1 a 10. Condições de Forbidden Lands (faminto, sedento, exausto, com frio) vêm de memória, não confirmadas."
+  },
+  {
+    "id": "ordem_paranormal",
+    "nome": "Ordem Paranormal RPG",
+    "familia": "parada de d20, maior dado",
+    "licenca": "fechada (Jambô Editora / Cellbit)",
+    "fonte": "https://caixinhaquantica.com/pericias-ordem-paranormal",
+    "fontes_extras": ["https://foundryvtt.com/packages/ordemparanormal", "https://www.tvtropes.org/pmwiki/pmwiki.php/TabletopGame/ParanormalOrder"],
+    "confirmado": true,
+    "dados": ["d4", "d6", "d8", "d10", "d12", "d20"],
+    "rolagens": [
+      { "nome": "Teste de perícia", "formula": "{atributo}d20kh1+{mod}", "leitura": "rola d20 igual ao valor do atributo e fica com o maior; {mod} = bônus de treinamento e outros" },
+      { "nome": "Teste com atributo 0", "formula": "2d20kl1+{mod}", "leitura": "rola dois e fica com o menor" }
+    ],
+    "resultado": { "tipo": "soma", "regras": "Comparar com a DT. Bônus de treinamento: destreinado +0, treinado +5, veterano +10 (NEX 35%), expert +15 (NEX 70%). Perícias 'somente treinada' não podem ser usadas sem treino." },
+    "ficha": {
+      "atributos": [
+        { "id": "agi", "nome": "Agilidade", "min": 0, "max": 5 },
+        { "id": "for", "nome": "Força", "min": 0, "max": 5 },
+        { "id": "int", "nome": "Intelecto", "min": 0, "max": 5 },
+        { "id": "pre", "nome": "Presença", "min": 0, "max": 5 },
+        { "id": "vig", "nome": "Vigor", "min": 0, "max": 5 }
+      ],
+      "pericias": [
+        { "id": "acrobacia", "nome": "Acrobacia", "atributo": "agi" },
+        { "id": "crime", "nome": "Crime", "atributo": "agi" },
+        { "id": "furtividade", "nome": "Furtividade", "atributo": "agi" },
+        { "id": "iniciativa", "nome": "Iniciativa", "atributo": "agi" },
+        { "id": "pilotagem", "nome": "Pilotagem", "atributo": "agi" },
+        { "id": "pontaria", "nome": "Pontaria", "atributo": "agi" },
+        { "id": "reflexos", "nome": "Reflexos", "atributo": "agi" },
+        { "id": "atualidades", "nome": "Atualidades", "atributo": "int" },
+        { "id": "ciencias", "nome": "Ciências", "atributo": "int" },
+        { "id": "investigacao", "nome": "Investigação", "atributo": "int" },
+        { "id": "medicina", "nome": "Medicina", "atributo": "int" },
+        { "id": "ocultismo", "nome": "Ocultismo", "atributo": "int" },
+        { "id": "profissao", "nome": "Profissão", "atributo": "int" },
+        { "id": "sobrevivencia", "nome": "Sobrevivência", "atributo": "int" },
+        { "id": "tatica", "nome": "Tática", "atributo": "int" },
+        { "id": "tecnologia", "nome": "Tecnologia", "atributo": "int" },
+        { "id": "adestramento", "nome": "Adestramento", "atributo": "pre" },
+        { "id": "artes", "nome": "Artes", "atributo": "pre" },
+        { "id": "diplomacia", "nome": "Diplomacia", "atributo": "pre" },
+        { "id": "enganacao", "nome": "Enganação", "atributo": "pre" },
+        { "id": "intimidacao", "nome": "Intimidação", "atributo": "pre" },
+        { "id": "intuicao", "nome": "Intuição", "atributo": "pre" },
+        { "id": "percepcao", "nome": "Percepção", "atributo": "pre" },
+        { "id": "religiao", "nome": "Religião", "atributo": "pre" },
+        { "id": "vontade", "nome": "Vontade", "atributo": "pre" },
+        { "id": "atletismo", "nome": "Atletismo", "atributo": "for" },
+        { "id": "luta", "nome": "Luta", "atributo": "for" },
+        { "id": "fortitude", "nome": "Fortitude", "atributo": "vig" }
+      ],
+      "recursos": [
+        { "id": "pv", "nome": "Pontos de vida", "tipo": "barra" },
+        { "id": "pe", "nome": "Pontos de esforço", "tipo": "barra" },
+        { "id": "san", "nome": "Sanidade", "tipo": "barra" },
+        { "id": "nex", "nome": "NEX (exposição paranormal, em %)", "tipo": "numero" }
+      ],
+      "outros": ["Classe (combatente, especialista, ocultista)", "Origem", "Rituais e elementos (Sangue, Morte, Conhecimento, Energia, Medo)", "Itens amaldiçoados"]
+    },
+    "turnos": "Iniciativa por teste da perícia Iniciativa (Agilidade). Estrutura de ações herdada de Tormenta20 (padrão, movimento), não confirmada nesta pesquisa.",
+    "condicoes": [],
+    "observacoes": "Fonte é um guia de terceiros que resume o livro; regra de dados e bônus coerente com a página do sistema no Foundry. Faixa de atributos 0 a 5, estrutura de turno, crítico e lista de condições não confirmados. Sanidade perde-se em falhas de Ocultismo ao conjurar e em itens amaldiçoados."
+  },
+  {
+    "id": "3det_victory",
+    "nome": "3DeT Victory",
+    "familia": "d6 + atributo, crítico no 6",
+    "licenca": "fechada (Jambô Editora)",
+    "fonte": "https://paporpg.blogspot.com/2024/09/3det-victory.html",
+    "fontes_extras": ["https://en.wikipedia.org/wiki/3DeT"],
+    "confirmado": true,
+    "dados": ["d6"],
+    "rolagens": [
+      { "nome": "Teste sem perícia", "formula": "1d6+{mod}", "leitura": "{mod} = atributo usado" },
+      { "nome": "Teste com perícia ou ganho", "formula": "2d6+{mod}", "leitura": "perícia ou ganho soma +1d6" },
+      { "nome": "Teste com dois ganhos", "formula": "3d6+{mod}", "leitura": "máximo 3d6, mínimo 1d6" },
+      { "nome": "Ataque contra defesa", "formula": "{n}d6+{mod}", "leitura": "ataque usa Poder, defesa usa Resistência; dano = diferença" }
+    ],
+    "resultado": { "tipo": "soma", "regras": "Teste = dados + atributo contra dificuldade ou teste oposto. Cada 6 é crítico e soma o atributo de novo. Todos os dados em 1: falha crítica com consequência extra." },
+    "ficha": {
+      "atributos": [
+        { "id": "poder", "nome": "Poder", "min": 0, "max": 5 },
+        { "id": "habilidade", "nome": "Habilidade", "min": 0, "max": 5 },
+        { "id": "resistencia", "nome": "Resistência", "min": 0, "max": 5 }
+      ],
+      "pericias": [],
+      "recursos": [
+        { "id": "pv", "nome": "Pontos de vida = Resistência x 5", "tipo": "barra" },
+        { "id": "pm", "nome": "Pontos de mana = Habilidade x 5", "tipo": "barra" },
+        { "id": "pa", "nome": "Pontos de ação = Poder", "tipo": "contador" }
+      ],
+      "outros": ["Perícias (cada uma dá +1d6 quando se aplica)", "Vantagens e desvantagens", "Arquétipos", "Gastar 1 PA cria um ganho ou remove uma perda"]
+    },
+    "turnos": "Não levantado nesta pesquisa.",
+    "condicoes": [],
+    "observacoes": "Fonte é resenha detalhada, não o livro. O crítico 'cada 6 soma o atributo de novo' não cabe na notação: o motor precisa de 'por face máxima, somar {mod}'. Iniciativa e condições não confirmadas. A Wikipedia cita licença aberta da Jambô em junho de 2026 sem detalhar; tratar como fechada até conferir."
+  },
+  {
+    "id": "cypher",
+    "nome": "Cypher System",
+    "familia": "d20 contra dificuldade x 3",
+    "licenca": "Cypher System Open License",
+    "fonte": "https://callmepartario.github.io/og-csrd/og-cspg.html",
+    "fontes_extras": ["https://cypher2-system.pages.dev/core-rules/how-to-play-cypher"],
+    "confirmado": true,
+    "dados": ["d6", "d20", "d100"],
+    "rolagens": [
+      { "nome": "Tarefa", "formula": "1d20", "leitura": "sucesso se resultado >= 3 x dificuldade final (0 a 10)" },
+      { "nome": "Recuperação", "formula": "1d6+{mod}", "leitura": "{mod} = patamar (tier); pontos divididos entre as reservas" },
+      { "nome": "Cifra ou tabela", "formula": "1d100", "leitura": "consulta em tabela" }
+    ],
+    "resultado": { "tipo": "faixas", "regras": "Número-alvo = dificuldade x 3. Dificuldade cai 1 por treino (2 por especialização), por recurso (asset) e por cada nível de Esforço. Natural 1: intrusão do mestre sem XP. 17: +1 de dano; 18: +2; 19: efeito menor ou +3; 20: efeito maior ou +4 e os pontos de reserva gastos voltam." },
+    "ficha": {
+      "atributos": [
+        { "id": "potencia", "nome": "Potência (Might)", "min": 0, "max": 30 },
+        { "id": "velocidade", "nome": "Velocidade (Speed)", "min": 0, "max": 30 },
+        { "id": "intelecto", "nome": "Intelecto", "min": 0, "max": 30 }
+      ],
+      "pericias": [],
+      "recursos": [
+        { "id": "reserva_pot", "nome": "Reserva de Potência", "tipo": "barra" },
+        { "id": "reserva_vel", "nome": "Reserva de Velocidade", "tipo": "barra" },
+        { "id": "reserva_int", "nome": "Reserva de Intelecto", "tipo": "barra" },
+        { "id": "vantagem", "nome": "Vantagem (Edge) por reserva", "tipo": "numero" },
+        { "id": "esforco", "nome": "Esforço (níveis máximos)", "tipo": "numero" },
+        { "id": "rastro_dano", "nome": "Rastro de dano: são, prejudicado, debilitado, morto", "tipo": "etapas" },
+        { "id": "xp", "nome": "Experiência", "tipo": "contador" }
+      ],
+      "outros": ["Frase do personagem: descritor, tipo e foco", "Cifras (uso único)", "Patamar (tier)", "Treinos e especializações", "Custo de Esforço: 3 pontos no primeiro nível e 2 em cada nível extra, menos a Vantagem"]
+    },
+    "turnos": "Iniciativa é uma tarefa de Velocidade; só jogadores rolam, o mestre não rola dados.",
+    "condicoes": ["Prejudicado (uma reserva em 0)", "Debilitado (duas reservas em 0)", "Morto (três reservas em 0)"],
+    "observacoes": "A mesa precisa de botão de intrusão do mestre (oferece XP ao jogador) e de cálculo do número-alvo a partir da dificuldade. A faixa das reservas é só sugestão de interface. Licença confirmada na página do guia; o documento de referência oficial é distribuído pela Monte Cook Games."
+  },
+  {
+    "id": "livre",
+    "nome": "Sistema Livre (genérico)",
+    "familia": "genérico",
+    "licenca": "não se aplica (configurado pelo mestre)",
+    "fonte": "",
+    "confirmado": true,
+    "dados": ["d2", "d3", "d4", "d6", "d8", "d10", "d12", "d20", "d100", "dF", "d66"],
+    "rolagens": [
+      { "nome": "Rolagem livre", "formula": "1d20+{mod}", "leitura": "o mestre escolhe a fórmula" },
+      { "nome": "Parada livre", "formula": "{parada}d6>=5", "leitura": "exemplo de contagem de sucessos" },
+      { "nome": "Rolar abaixo", "formula": "1d100", "leitura": "exemplo percentual" }
+    ],
+    "resultado": { "tipo": "soma", "regras": "Configurável: soma contra alvo, contagem de sucessos, faixas ou percentual, definidos pelo mestre." },
+    "ficha": {
+      "atributos": [],
+      "pericias": [],
+      "recursos": [
+        { "id": "pv", "nome": "Vida", "tipo": "barra" }
+      ],
+      "outros": ["Campos livres: o mestre cria atributos, perícias, recursos, caixas, relógios e notas"]
+    },
+    "turnos": "Configurável: iniciativa rolada, ordem fixa, cartas ou holofote livre.",
+    "condicoes": [],
+    "observacoes": "Serve de base para jogos não listados e para criação caseira. Deve expor todos os recursos da mesa (dados especiais, relógios, fichas, baralho) para o mestre montar o próprio sistema."
+  }
+]

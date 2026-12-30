@@ -215,7 +215,9 @@
       nevoa: (casas, abrir) => { const m = V().mapa; for (const [x, y] of casas) { if (abrir) m.abertas[`${x},${y}`] = 1; else delete m.abertas[`${x},${y}`]; } pedir({ a: "mapa.nevoa", casas, abrir }); },
       apontar: (x, y) => pedir({ a: "apontar", x, y }),
     });
-    trilha = new Som.Trilha($("video"), { situacao: (q, t) => { ui.som = q; if (q === "erro") ui.somErro = t; else if (t) ui.videoTitulo = t; pintar("som"); if (q === "bloqueada" && ui.aba !== "som") recado("A trilha está pronta. Abra a aba Som e toque no vídeo para ouvir."); } });
+    trilha = new Som.Trilha($("video"), { situacao: (q, t) => { ui.som = q; if (q === "erro") ui.somErro = t; else if (t) ui.videoTitulo = t; pintar("som");
+      if (q === "tocando" || q === "vazia") { ui.tentou = 0; ui.avisou = null; }
+      if (q === "bloqueada") { const aviso = ui.tentou ? "Abra a aba Som e toque no vídeo para ouvir a trilha." : "A trilha está pronta. Toque em qualquer lugar da mesa para ouvir."; if (aviso !== ui.avisou && !$("pSom").classList.contains("aberto")) { ui.avisou = aviso; recado(aviso); } } } });
     ui.audioChave = null; montarChat(); abas(); aba("mesa"); esperando();
     s.on("mudou", mudou).on("rede", () => { esperando(); pintar("lugares", "mestre"); abas(); reenviar(); }).on("zerou", () => { ui.chatCanal = null; ui.ultimaRolagem = null; ui.lidas = {}; })
       .on("selo", async (selo) => { const id = await Guarda.ler("eu", "id-" + s.codigo); if (id && !id.selo && selo) { id.selo = selo; Guarda.por("eu", "id-" + s.codigo, id); } }).on("recado", (t) => recado(t, "ruim")).on("evento", evento)
@@ -228,12 +230,12 @@
   async function largar() {
     const s = S; if (!s) return;
     pend.clear(); ultima.clear();
-    if (trilha) trilha.aplicar(null); if (trava) { trava(); trava = null; } if (ui.acordo) { ui.acordo.release().catch(() => {}); ui.acordo = null; }
+    if (trilha) trilha.aplicar(null); Som.dormir(); if (trava) { trava(); trava = null; } if (ui.acordo) { ui.acordo.release().catch(() => {}); ui.acordo = null; }
     S = null; await s.sair();
     document.querySelectorAll("dialog").forEach((d) => d.close());
   }
   async function acordado() { try { if (navigator.wakeLock && !document.hidden && S) ui.acordo = await navigator.wakeLock.request("screen"); } catch (_) { /* bateria fraca ou sem suporte */ } }
-  addEventListener("visibilitychange", () => { if (!document.hidden && S) { acordado(); if (S.rede) S.rede.acordar(); if (S.rede && !S.mestre) S.rede.conferir(); if (trilha) trilha.ajustar(); } else if (S && S.visao) { const a = document.activeElement; if (a && a.closest && a.closest("#lado") && a.id !== "texto") a.blur(); if (S.mestre) S.salvar(); } });
+  addEventListener("visibilitychange", () => { if (document.hidden) Som.dormir(); if (!document.hidden && S) { acordado(); if (S.rede) S.rede.acordar(); if (S.rede && !S.mestre) S.rede.conferir(); if (trilha) trilha.ajustar(); Som.voltar(); } else if (S && S.visao) { const a = document.activeElement; if (a && a.closest && a.closest("#lado") && a.id !== "texto") a.blur(); if (S.mestre) S.salvar(); } });
   addEventListener("pagehide", () => { if (S && S.mestre && S.visao) S.salvar(); });
   addEventListener("online", () => { if (S && S.rede) S.rede.acordar(); });
 
@@ -254,7 +256,7 @@
     if (!S.mestre && ["abrir", "cobrir"].includes(mapa.fer)) mapa.fer = "mover";
     if (ui.fid && !v.fichas[ui.fid]) ui.fid = null;
     if (S.mestre && ui.canal !== "geral" && ui.canal !== "mestre" && !jogador(ui.canal)) ui.canal = "geral";
-    const ak = JSON.stringify(v.audio); if (ak !== ui.audioChave) { ui.audioChave = ak; trilha.aplicar(v.audio.video ? v.audio : null, () => S.agora()); }
+    const ak = JSON.stringify(v.audio); if (ak !== ui.audioChave) { ui.audioChave = ak; ui.tentou = 0; ui.avisou = null; trilha.aplicar(v.audio.video ? v.audio : null, () => S.agora()); }
     const vk = v.turnos.ativo ? v.turnos.rodada + v.turnos.vez : null;
     if (vk !== ui.turnoAvisado) { ui.turnoAvisado = vk; if (vk && !S.mestre && ehMinhaVez()) { Som.efeito("vez"); vibrar([80, 60, 80]); } }
     if (!v.cena) ui.cenaFechada = null;
@@ -368,7 +370,7 @@
     if (r) { const vars = Sistemas.iniciativaDaFicha(f.sistemaId, f), campos = {}; const d = r.vars; if (!d.length) return pedir({ a: "turno.iniciativa", fid: f.id }); folha(`Iniciativa de ${f.nome}`, [ini.nota ? h("p", { class: "nota" }, ini.nota) : null, d.map((v) => campo(v.nome, campos[v.id] = numero(vars[v.id] == null ? v.padrao : vars[v.id])))], [{ t: "Rolar iniciativa", c: "forte", f: () => { const o = {}; for (const k in campos) o[k] = campos[k].value; return pedir({ a: "turno.iniciativa", fid: f.id, vars: o }); } }]); return; }
     const val = numero(0); folha(`Ordem de ${f.nome}`, [h("p", { class: "nota" }, ini.nota || "Este sistema não rola iniciativa. Diga um número para a posição na ordem."), campo("Valor", val)], [{ t: "Entrar na ordem", c: "forte", f: () => pedir({ a: "turno.iniciativa", fid: f.id, valor: val.value }) }]);
   }
-  const numero = (v, p = {}) => h("input", { type: "text", inputmode: "numeric", pattern: "[0-9,.+-]*", ...p, value: v == null ? "" : v, onfocus: (e) => e.target.select() });
+  const numero = (v, p = {}) => h("input", { type: "text", inputmode: "numeric", pattern: "[0-9,.+\\-]*", ...p, value: v == null ? "" : v, onfocus: (e) => e.target.select() });
 
   parte("ferramentas", "ferramentas", () => JSON.stringify([mapa.fer, S.mestre, V().mapa.nevoa, mapa.pincel]), () => {
     const f = (id, i, n) => btIco(i, n, () => { mapa.fer = id; pintar("ferramentas"); if (id !== "mover") recado({ medir: "Arraste no mapa para medir.", apontar: "Toque no mapa para mostrar um ponto a todos.", abrir: "Passe o dedo para revelar o mapa.", cobrir: "Passe o dedo para cobrir de névoa." }[id]); }, { class: mapa.fer === id ? "ativa" : "", "aria-pressed": String(mapa.fer === id) });
@@ -614,7 +616,7 @@
   const NOME_EFEITO = { espada: "Espadas", porta: "Porta", trovao: "Trovão", tambor: "Tambores", moedas: "Moedas", magia: "Magia", rugido: "Rugido", sino: "Sino", passos: "Passos", vitoria: "Vitória" };
   parte("som", "somCorpo", () => JSON.stringify([V().audio, ui.som, ui.somErro, ui.videoTitulo, S.mestre]), () => {
     const a = V().audio, link = h("input", { inputmode: "url", placeholder: "Cole o link do YouTube", autocapitalize: "none", autocomplete: "off", "aria-label": "Link do YouTube" });
-    const sit = { vazia: S.mestre ? "Nenhuma trilha tocando." : "O mestre ainda não pôs uma trilha.", erro: ui.somErro, bloqueada: "O aparelho segurou o som. Toque no vídeo para ouvir.", pausada: "Pausada", carregando: "Abrindo…", tocando: "Tocando para a mesa" }[ui.som];
+    const sit = { vazia: S.mestre ? "Nenhuma trilha tocando." : "O mestre ainda não pôs uma trilha.", erro: ui.somErro, bloqueada: "O aparelho segurou o som. Toque direto no vídeo para ouvir.", pausada: "Pausada", acabou: "A trilha acabou.", carregando: "Abrindo…", tocando: "Tocando para a mesa" }[ui.som];
     const tocar = (id) => pedir({ a: "audio", video: id, tocando: true });
     $("video").classList.toggle("tem", !!a.video);
     const faixa = (rot, v, max, f) => campo(rot, h("input", { type: "range", min: 0, max, step: max > 1 ? 1 : 0.05, value: v, oninput: (e) => f(Number(e.target.value)) }));
@@ -622,7 +624,8 @@
       S.mestre ? [a.video ? h("div", { class: "botoes" }, a.tocando ? bt("Pausar para todos", () => pedir({ a: "audio", tocando: false, pos: trilha.onde() }), { i: "pausar" }) : bt("Tocar para todos", () => pedir({ a: "audio", tocando: true, pos: trilha.onde() }), { i: "tocar", class: "forte" }), bt("Do começo", () => pedir({ a: "audio", tocando: true, pos: 0 })), bt("Tirar", () => pedir({ a: "audio", video: null })), h("label", { class: "marca" }, h("input", { type: "checkbox", checked: a.repetir, onchange: (e) => pedir({ a: "audio", repetir: e.target.checked, pos: trilha.onde() }) }), "Repetir")) : null,
         h("form", { class: "livre", onsubmit: (e) => { e.preventDefault(); const id = Som.idDoLink(link.value); if (!id) return recado("Não achei o vídeo nesse link.", "ruim"); link.blur(); tocar(id); } }, link, h("button", { class: "forte" }, "Tocar")),
         h("h3", {}, "Efeitos para a mesa"), h("div", { class: "efeitos" }, EFEITOS.map((n) => bt(NOME_EFEITO[n], () => { Som.ligar(); pedir({ a: "efeito", nome: n }); })))] : null,
-      h("h3", {}, "Volume neste aparelho"), faixa("Trilha", trilha.volume, 100, (v) => trilha.volumeDe(v)), faixa("Dados e efeitos", Som.volume, 1, (v) => { Som.volume = v; }), h("p", { class: "nota" }, "No iPhone e no iPad o volume da trilha segue os botões do aparelho."),
+      h("h3", {}, "Volume neste aparelho"), faixa("Trilha", trilha.volume, 100, (v) => trilha.volumeDe(v)), faixa("Dados e efeitos", Som.volume, 1, (v) => { Som.volume = v; }), bt("Testar o som", async () => { const ok = await Som.testar(); recado(!ok ? "O aparelho segurou o som. Toque de novo em Testar o som." : Som.volume > 0 ? "Um sino tocou. Se não ouviu, aumente o volume e tire o aparelho do silencioso." : "O volume de dados e efeitos está no zero.", ok && Som.volume > 0 ? "" : "ruim"); }, { i: "som" }),
+      Som.IOS ? [h("label", { class: "marca" }, h("input", { type: "checkbox", checked: Som.noSilencioso, onchange: (e) => Som.tocarNoSilencioso(e.target.checked) }), "Tocar mesmo no modo silencioso"), h("p", { class: "nota" }, "Se isso interromper sua chamada de voz ou sua música, desligue.")] : null, h("p", { class: "nota" }, "No iPhone e no iPad o volume da trilha segue os botões do aparelho."),
       S.mestre ? null : h("div", { class: "botoes" }, bt("Sair da mesa", sairDaMesa, { class: "perigo" }))];
   });
 
@@ -672,8 +675,10 @@
   addEventListener("pointerdown", (e) => { toqueEm = e.pointerType === "touch" && performance.now() - rolou > 250 ? { x: e.clientX, y: e.clientY, b: e.target.closest && e.target.closest("button") } : null; }, true);
   addEventListener("pointerup", (e) => { const t = toqueEm; toqueEm = null; if (!t || !t.b || t.b.disabled || Math.hypot(e.clientX - t.x, e.clientY - t.y) > 10) return; const em = performance.now(); setTimeout(() => { if (ultimoClique < em && t.b.isConnected && !t.b.disabled) t.b.click(); }, 380); }, true);
   addEventListener("pointercancel", () => { toqueEm = null; }, true);
+  // Qualquer toque na mesa religa o som que o aparelho tiver cortado.
+  for (const t of ["touchend", "click", "keydown"]) addEventListener(t, (e) => { if (!S) return; Som.ligar(); if (ui.som === "bloqueada" && (ui.tentou || 0) < 3 && performance.now() - (ui.insistiu || 0) > 1500 && !(e.target.closest && e.target.closest("#somCorpo"))) { ui.insistiu = performance.now(); ui.tentou = (ui.tentou || 0) + 1; trilha.tocarAqui(); } }, { capture: true, passive: true });
 
-  window.__tavola = { get S() { return S; }, ui, get mapa() { return mapa; } };
+  window.__tavola = { get S() { return S; }, ui, get mapa() { return mapa; }, get trilha() { return trilha; } };
   addEventListener("hashchange", () => { if (!S) capa(); });
   capa();
 })();

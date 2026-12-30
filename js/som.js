@@ -6,14 +6,50 @@
   const guardar = (k, v) => { try { localStorage.setItem(k, v); } catch (_) { /* modo privado */ } };
   let volume = guardado("tavola-vol-efeitos", 0.7);
 
-  function ligar() {
-    if (!ac) {
-      const A = window.AudioContext || window.webkitAudioContext;
-      if (!A) return;
-      ac = new A(); saida = ac.createGain(); saida.gain.value = volume; saida.connect(ac.destination);
-      ruidoBuf = ac.createBuffer(1, ac.sampleRate * 2, ac.sampleRate); const d = ruidoBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+  // O iPhone cala o som das páginas no modo silencioso. "playback" pede para tocar mesmo assim (iOS 17 em diante);
+  // nos mais antigos, uma faixa muda tocando em laço tem o mesmo efeito.
+  const IOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  const VERSAO = Number((/ OS (\d+)_/.exec(navigator.userAgent) || /Version\/(\d+)/.exec(navigator.userAgent) || [0, 99])[1]);
+  let mudo = null, trilhaToca = false, noSilencioso = guardado("tavola-silencioso", 1);
+  function furarSilencioso() {
+    if (!noSilencioso) return;
+    if (navigator.audioSession) { try { navigator.audioSession.type = "playback"; } catch (_) { /* segue no modo comum */ } if (VERSAO >= 17) return; }
+    if (!IOS || trilhaToca) return; // com a trilha tocando, o aparelho já está no modo certo, e a faixa muda poderia cortar o vídeo
+    if (!mudo) {
+      const n = 4000, v = new DataView(new ArrayBuffer(44 + n)), txt = (p, t) => { for (let i = 0; i < t.length; i++) v.setUint8(p + i, t.charCodeAt(i)); };
+      txt(0, "RIFF"); v.setUint32(4, 36 + n, true); txt(8, "WAVEfmt "); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true); v.setUint32(24, 8000, true); v.setUint32(28, 8000, true); v.setUint16(32, 1, true); v.setUint16(34, 8, true); txt(36, "data"); v.setUint32(40, n, true); for (let i = 0; i < n; i++) v.setUint8(44 + i, 128);
+      mudo = new Audio(URL.createObjectURL(new Blob([v.buffer], { type: "audio/wav" }))); mudo.loop = true; mudo.setAttribute("playsinline", "");
     }
-    if (ac.state !== "running") ac.resume().catch(() => {});
+    if (mudo.paused) mudo.play().catch(() => {});
+  }
+  function criar() {
+    const A = window.AudioContext || window.webkitAudioContext; if (!A) return false;
+    ac = new A(); saida = ac.createGain(); saida.gain.value = volume; saida.connect(ac.destination);
+    ruidoBuf = ac.createBuffer(1, ac.sampleRate * 2, ac.sampleRate); const d = ruidoBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    return true;
+  }
+  // Depois de bloquear a tela ou atender uma ligação, o iPhone às vezes diz que o som está ligado mas o relógio dele não anda.
+  let prova = null, falhas = 0;
+  function travado() { const agora = performance.now(), p = prova; prova = { ac, t: ac.currentTime, em: agora }; return !!p && p.ac === ac && agora - p.em > 700 && p.t === ac.currentTime; }
+  // Precisa ser chamado durante um toque. Vale chamar em todo toque: só age quando o som não está andando.
+  function ligar() {
+    furarSilencioso();
+    if (ac) {
+      const parou = travado(), andando = ac.state === "running"; if (andando && !parou) { falhas = 0; return; }
+      if (andando || ++falhas > 3) { ac.close().catch(() => {}); ac = null; falhas = 0; }
+    }
+    if (!ac && !criar()) return;
+    ac.resume().catch(() => {}); const s = ac.createBufferSource(); s.buffer = ac.createBuffer(1, 1, ac.sampleRate); s.connect(ac.destination); s.start(0);
+  }
+  // De volta à página: desligar e ligar de novo é o que faz o som voltar no iPhone.
+  function voltar() { if (!ac || !IOS) return; const a = ac; (a.state === "running" ? a.suspend() : Promise.resolve()).then(() => a.resume()).catch(() => {}); if (mudo) furarSilencioso(); }
+  // Página escondida ou fora da mesa: a faixa muda não pode ficar gastando bateria nem aparecer na tela bloqueada.
+  function dormir() { if (mudo) mudo.pause(); }
+  function tocarNoSilencioso(sim) { noSilencioso = sim ? 1 : 0; guardar("tavola-silencioso", noSilencioso); if (sim) return furarSilencioso(); dormir(); if (navigator.audioSession) { try { navigator.audioSession.type = "auto"; } catch (_) { /* fica como está */ } } }
+  // Toca agora se der; se o som ainda está acordando, espera até um segundo. Som atrasado não toca, para não virar uma fila.
+  function quandoTocar(f) {
+    if (ac.state === "running") return f(), Promise.resolve(true);
+    const a = ac, em = performance.now(); return Promise.race([a.resume().then(() => true, () => false), new Promise((s) => setTimeout(s, 1000, false))]).then((ok) => { if (!ok || a !== ac || performance.now() - em > 1200) return false; f(); return true; });
   }
   function env(g, t, pico, ataque, dur) { g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(pico, t + ataque); g.gain.exponentialRampToValueAtTime(0.0001, t + dur); }
   function tom({ t = 0, f, ate, dur = 0.4, tipo = "sine", v = 0.3, a = 0.005 }) {
@@ -36,7 +72,13 @@
     dados(n) { for (let i = 0; i < Math.min(14, 4 + n * 2); i++) { const t = 0.12 + Math.pow(i / 14, 0.8) * 1.15 + Math.random() * 0.05, v = 0.5 * (1 - t / 1.8); chiado({ t, dur: 0.035, f: 1500 + Math.random() * 1800, q: 2.5, v }); tom({ t, f: 320 + Math.random() * 200, ate: 170, dur: 0.05, tipo: "triangle", v: v * 0.55 }); } },
     vez() { tom({ f: 660, dur: 0.35, v: 0.22 }); tom({ t: 0.16, f: 990, dur: 0.6, v: 0.22 }); },
   };
-  function efeito(nome, n) { if (!ac || volume <= 0 || !EF[nome]) return; if (ac.state !== "running") { ac.resume().catch(() => {}); if (ac.state === "suspended" && document.hidden) return; } EF[nome](n || 1); }
+  function efeito(nome, n) { if (ac && volume > 0 && EF[nome]) quandoTocar(() => EF[nome](n || 1)); }
+  // Para a pessoa conferir o aparelho: true só quando o relógio do som andou de verdade.
+  async function testar() {
+    ligar(); if (!ac) return false;
+    const a = ac; if (!(await quandoTocar(EF.sino))) return false;
+    const t = a.currentTime; await new Promise((s) => setTimeout(s, 350)); return a.state === "running" && a.currentTime > t;
+  }
 
   // ---------- YouTube ----------
   let api = null;
@@ -51,8 +93,8 @@
   class Trilha {
     constructor(caixa, op) { this.caixa = caixa; this.op = op; this.volume = guardado("tavola-vol-trilha", 60); this.estado = null; }
     async aplicar(a, agora) {
-      this.estado = a; this.agora = agora;
-      if (!a || !a.video) { if (this.p) { try { this.p.destroy(); } catch (_) { /* já saiu */ } this.p = null; this.video = null; } this.caixa.replaceChildren(); this.op.situacao("vazia"); return; }
+      this.estado = a; this.agora = agora; this.proibido = false;
+      if (!a || !a.video) { clearTimeout(this.t); if (this.p) { try { this.p.destroy(); } catch (_) { /* já saiu */ } this.p = null; this.video = null; trilhaToca = false; } this.caixa.replaceChildren(); this.op.situacao("vazia"); return; }
       try { await carregar(); } catch (e) { return this.op.situacao("erro", e.message); }
       if (this.estado !== a) return;
       if (!this.p) {
@@ -60,19 +102,22 @@
         this.p = new window.YT.Player(alvo, { width: "100%", height: "100%", videoId: a.video, host: "https://www.youtube-nocookie.com", playerVars: { playsinline: 1, rel: 0, origin: location.origin },
           events: {
             onReady: () => { this.pronto = true; this.p.setVolume(this.volume); this.ajustar(); },
-            onStateChange: (e) => { if (e.data === 0 && this.estado && this.estado.repetir && this.estado.tocando) { this.p.seekTo(0, true); this.p.playVideo(); } if (e.data === 1) { this.op.situacao("tocando", (this.p.getVideoData() || {}).title); if (this.estado && !this.estado.tocando) this.p.pauseVideo(); } },
-            onError: () => this.op.situacao("erro", "Esse vídeo não permite tocar fora do YouTube. Tente outro link."),
+            onStateChange: (e) => { trilhaToca = e.data === 1 || e.data === 3; if (mudo) { if (trilhaToca) mudo.pause(); else if (!document.hidden) furarSilencioso(); } if (e.data === 0 && this.estado && this.estado.tocando) { if (this.estado.repetir) { this.p.seekTo(0, true); this.p.playVideo(); } else this.acabou(); } if (e.data === 1) { clearTimeout(this.t); this.op.situacao("tocando", (this.p.getVideoData() || {}).title); if (this.estado && !this.estado.tocando) this.p.pauseVideo(); } },
+            onAutoplayBlocked: () => { if (!this.p || !this.estado || !this.estado.tocando) return; clearTimeout(this.t); this.op.situacao("bloqueada"); },
+            onError: (e) => { clearTimeout(this.t); trilhaToca = false; this.proibido = [2, 100, 101, 150].includes(e.data); this.op.situacao("erro", { 2: "Esse link do YouTube não está certo.", 100: "Esse vídeo foi removido ou é particular.", 101: "O dono desse vídeo não deixa tocar fora do YouTube. Tente outro link.", 150: "O dono desse vídeo não deixa tocar fora do YouTube. Tente outro link." }[e.data] || `O YouTube não conseguiu tocar esse vídeo (erro ${e.data}). Tente outro link.`); },
           } });
       } else if (this.pronto) this.ajustar();
     }
     posicao() { const a = this.estado; return a.pos + (a.tocando ? Math.max(0, this.agora() - a.em) / 1000 : 0); }
+    acabou() { clearTimeout(this.t); this.op.situacao("acabou", (this.p.getVideoData() || {}).title); }
     ajustar() {
-      const a = this.estado; if (!a || !this.p || !this.pronto) return;
+      const a = this.estado; if (!a || !this.p || !this.pronto || this.proibido) return;
       let alvo = this.posicao(); const dur = this.p.getDuration() || 0; if (dur && a.repetir) alvo %= dur;
+      if (dur && !a.repetir && a.tocando && this.video === a.video && alvo >= dur) { this.p.pauseVideo(); return this.acabou(); }
       if (this.video !== a.video) { this.video = a.video; this.p[a.tocando ? "loadVideoById" : "cueVideoById"]({ videoId: a.video, startSeconds: alvo }); }
       else { if (Math.abs((this.p.getCurrentTime() || 0) - alvo) > 3) this.p.seekTo(alvo, true); this.p[a.tocando ? "playVideo" : "pauseVideo"](); }
       this.op.situacao(a.tocando ? "carregando" : "pausada", (this.p.getVideoData() || {}).title);
-      clearTimeout(this.t); if (a.tocando) this.t = setTimeout(() => { if (this.p && this.p.getPlayerState && ![1, 3].includes(this.p.getPlayerState())) this.op.situacao("bloqueada"); }, 4000);
+      clearTimeout(this.t); if (a.tocando) this.t = setTimeout(() => { if (!this.p || !this.p.getPlayerState) return; const q = this.p.getPlayerState(); if (q === 0 && !a.repetir) this.acabou(); else if (q !== 1 && q !== 3) this.op.situacao("bloqueada"); }, 4000);
     }
     tocarAqui() { if (this.p && this.pronto) { this.p.playVideo(); this.ajustar(); } }
     onde() { return this.p && this.pronto ? this.p.getCurrentTime() || 0 : 0; }
@@ -82,5 +127,5 @@
     t = String(t || "").trim(); if (/^[\w-]{11}$/.test(t)) return t;
     const m = /(?:youtu\.be\/|[?&]v=|\/(?:embed|shorts|live|v)\/)([\w-]{11})(?![\w-])/.exec(t); return m ? m[1] : null;
   }
-  raiz.Som = { ligar, efeito, Trilha, idDoLink, get volume() { return volume; }, set volume(v) { volume = v; guardar("tavola-vol-efeitos", v); if (saida) saida.gain.value = v; } };
+  raiz.Som = { IOS, ligar, voltar, dormir, testar, get noSilencioso() { return !!noSilencioso; }, tocarNoSilencioso, efeito, Trilha, idDoLink, get volume() { return volume; }, set volume(v) { volume = v; guardar("tavola-vol-efeitos", v); if (saida) saida.gain.value = v; } };
 })(window);

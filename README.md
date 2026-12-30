@@ -2,6 +2,8 @@
 
 Uma mesa de RPG no navegador: um mestre e até seis jogadores, cada um no seu aparelho (iPhone, iPad, Android ou computador). Não precisa de conta nem de instalação. "Távola" é um nome provisório.
 
+**Jogar:** https://muscleaccessories-lab.github.io/mesa-de-rpg/
+
 ## O que tem na mesa
 
 - **Sala com mestre:** o mestre abre a mesa e manda o convite por link ou código.

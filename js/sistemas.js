@@ -281,7 +281,16 @@
     observacoes: 'Ajustes: muito fácil +5, fácil +2, difícil -2, muito difícil -5. Com 0 PV: teste da maior entre JPC e JPS no fim da rodada; quem falha morre. O modificador de atributo segue tabela própria (use Sistemas.modificador). Não confirmado: lista completa de condições.'
   });
 
-  // ---------- 5. Call of Cthulhu 7e ----------
+  // ---------- 5. Chamado de Cthulhu 7e ----------
+
+  // As perícias de Chamado de Cthulhu com o valor de quem nunca treinou. Esquivar (DES / 2) e Língua nativa (EDU) saem dos atributos.
+  const PERICIAS_COC = ('antropologia|Antropologia|1;arcos|Arcos e bestas|15;pistolas|Armas de fogo: pistolas|20;rifles|Armas de fogo: rifles e espingardas|25;submetralhadoras|Armas de fogo: submetralhadoras|15;metralhadoras|Armas de fogo: metralhadoras|10;pesadas|Armas de fogo: pesadas|10;lanca_chamas|Armas de fogo: lança-chamas|10;' +
+    'arqueologia|Arqueologia|1;arremessar|Arremessar|20;arte|Arte e ofício|5;arte2|Arte e ofício (segunda)|5;artilharia|Artilharia|1;avaliacao|Avaliação|5;cavalgar|Cavalgar|5;charme|Charme|15;chaveiro|Chaveiro|1;ciencia|Ciência|1;ciencia2|Ciência (segunda)|1;' +
+    'eletrica|Consertos elétricos|10;mecanica|Consertos mecânicos|10;conhecimento|Conhecimento (incomum)|1;contabilidade|Contabilidade|5;demolicoes|Demolições|1;direito|Direito|5;dirigir|Dirigir automóveis|20;disfarce|Disfarce|5;eletronica|Eletrônica (época atual)|1;encontrar|Encontrar|25;escalar|Escalar|20;escutar|Escutar|20;esquivar|Esquivar|25;' +
+    'furtividade|Furtividade|20;hipnose|Hipnose|1;historia|História|5;intimidacao|Intimidação|15;labia|Lábia|5;leitura_labial|Leitura labial|1;lingua_nativa|Língua nativa|50;lingua|Outra língua|1;lingua2|Outra língua (segunda)|1;' +
+    'briga|Lutar: briga|25;espadas|Lutar: espadas|20;machados|Lutar: machados|15;lancas|Lutar: lanças|20;chicotes|Lutar: chicotes|5;garrote|Lutar: garrote|15;manguais|Lutar: manguais|10;motosserra|Lutar: motosserra|10;medicina|Medicina|1;mergulho|Mergulho|1;mundo_natural|Mundo natural|10;mythos|Mythos de Cthulhu|0;' +
+    'natacao|Natação|20;navegacao|Navegação|10;credito|Nível de crédito|0;ocultismo|Ocultismo|5;maquinario|Operar maquinário pesado|1;persuasao|Persuasão|10;pilotar|Pilotar|1;prestidigitacao|Prestidigitação|10;primeiros_socorros|Primeiros Socorros|30;psicanalise|Psicanálise|1;psicologia|Psicologia|10;' +
+    'rastrear|Rastrear|10;saltar|Saltar|20;sobrevivencia|Sobrevivência|10;treinar_animais|Treinar animais|5;biblioteca|Usar Bibliotecas|20;computadores|Usar computadores (época atual)|5').replace(/\|(\d+)(;|$)/g, '||$1$2');
 
   function cthulhu(res, v) {
     const r = res.total;
@@ -294,7 +303,8 @@
     const quinto = Math.floor(v.alvo / 5);
     const faixas = 'Regular até ' + v.alvo + ', difícil até ' + meio + ', extremo até ' + quinto + '.';
     if (r === 1) return L('Sucesso crítico', 'critico', '01 no dado. ' + faixas);
-    if (r === 100 || (v.alvo < 50 && r >= 96)) return L('Desastre', 'desastre', faixas);
+    const preciso = [0, v.alvo, meio, quinto][v.dificuldade || 1]; // o desastre olha o número que o teste pede, já com a dificuldade
+    if (r === 100 || (preciso < 50 && r >= 96)) return L('Desastre', 'desastre', faixas);
     if (r > v.alvo) return L('Falha', 'falha', faixas);
     const nivel = r <= quinto ? 3 : r <= meio ? 2 : 1;
     const nome = ['', 'regular', 'difícil', 'extremo'][nivel];
@@ -302,11 +312,40 @@
     if (nivel < pedido) return L('Falha', 'falha', 'Sucesso ' + nome + ' não basta para um teste ' + (pedido === 3 ? 'extremo' : 'difícil') + '. ' + faixas);
     return L('Sucesso ' + nome, 'sucesso', faixas);
   }
-  const alvoCoc = alvo('Valor da perícia ou característica', 99, 'pericia');
+  // O que acontece no acesso de loucura, de 1 a 10.
+  const LOUCURA = [
+    ['Apagão', 'Não lembra nada do que aconteceu desde o último lugar seguro.'],
+    ['O corpo desliga', 'Fica cego, surdo ou sem mover um braço ou uma perna, sem causa física.'],
+    ['Fúria', 'Ataca o que estiver por perto, amigo ou inimigo.'],
+    ['Paranoia', 'Todos estão contra ele. Ninguém é quem diz ser.'],
+    ['Rosto trocado', 'Confunde alguém da cena com uma pessoa importante da vida dele.'],
+    ['Desmaio', 'Cai e não reage.'],
+    ['Fuga em pânico', 'Só pensa em sumir dali. Usa o que houver para escapar e deixa os outros para trás.'],
+    ['Descontrole', 'Ri, chora ou grita sem conseguir parar.'],
+    ['Fobia nova', 'Ganha um medo ligado à cena, como escuro, água, ratos ou espelhos. Anote na ficha.'],
+    ['Mania nova', 'Ganha uma obsessão ligada à cena, como contar, lavar, guardar ou rezar. Anote na ficha.']
+  ];
+  function loucura(res) {
+    const q = LOUCURA[res.partes[0].total - 1], n = res.partes[1].total;
+    return L(q[0], 'falha', q[1] + ' Dura ' + plural(n, 'rodada', 'rodadas') + '.');
+  }
+  function melhoria(res, v) {
+    const r = res.partes[0].total, n = res.partes[1].total;
+    if (v.alvo === null) return L('Tirou ' + r, 'neutro', 'Se passou do valor atual, some ' + n + '.');
+    return r > v.alvo || r > 95 ? L('Melhorou: some ' + n, 'sucesso', 'Tirou ' + r + (r > v.alvo ? ', acima de ' + v.alvo : ', e acima de 95 sempre melhora') + '. O novo valor é ' + (v.alvo + n) + '.') : L('Continua igual', 'falha', 'Tirou ' + r + ', que não passa de ' + v.alvo + '.');
+  }
+  // EDU e Sorte só melhoram se o dado passar do valor, e param em 99.
+  function melhoriaTeto(res, v) {
+    const r = res.partes[0].total, n = res.partes[1].total;
+    if (v.alvo === null) return L('Tirou ' + r, 'neutro', 'Se passou do valor atual, some ' + n + ', até 99.');
+    return r > v.alvo && v.alvo < 99 ? L('Melhorou: vai a ' + Math.min(99, v.alvo + n), 'sucesso', 'Tirou ' + r + ', acima de ' + v.alvo + '. Soma ' + n + ', até o máximo de 99.') : L('Continua igual', 'falha', 'Tirou ' + r + ', que não passa de ' + v.alvo + '.');
+  }
+  const alvoCoc = alvo('Valor da perícia ou característica', 999, 'pericia');
   const pedidoCoc = ['dificuldade', 'Dificuldade (1 regular, 2 difícil, 3 extremo)', 1, 1, 3, null];
   const dezenasCoc = ['dados', 'Dados extras de dezena', 1, 1, 2, null];
   sistema({
-    id: 'coc7e', nome: 'Call of Cthulhu 7ª edição', familia: 'percentual (d100 rolar abaixo)', licenca: 'fechada (Chaosium; regras rápidas gratuitas)',
+    id: 'coc7e', nome: 'Chamado de Cthulhu 7ª edição', familia: 'percentual (d100 rolar abaixo)', licenca: 'fechada (Chaosium): aqui só a mecânica, com texto próprio',
+    credito: 'Chamado de Cthulhu é marca da Chaosium Inc. Esta mesa não é oficial: usa só a mecânica, resumida com palavras próprias, e criaturas de contos antigos, do folclore e da natureza. Para jogar com tudo, tenha o livro.',
     fonte: 'https://cocwiki.chaosium.com/rules/game-system.html', dados: 'd4 d6 d8 d10 d20 d100',
     rolagens: [
       rolagem('teste', 'Teste de perícia ou característica', '1d100', 'Igual ou abaixo passa; metade é difícil, um quinto é extremo.', [alvoCoc, pedidoCoc], cthulhu),
@@ -315,18 +354,21 @@
       rolagem('sanidade', 'Teste de Sanidade', '1d100', 'Igual ou abaixo da Sanidade atual, sem bônus nem penalidade.', [alvo('Sanidade atual', 99, 'recurso')], cthulhu),
       rolagem('sorte', 'Teste de Sorte', '1d100', 'Igual ou abaixo da Sorte atual.', [alvo('Sorte atual', 99, 'recurso')], cthulhu),
       rolagem('dano', 'Dano', '{n}d{lados}+{mod}', 'O dado varia pela arma.', [qtd(1), faces(6), mod(-10, 30, null)], dano),
-      rolagem('gerar_maioria', 'Gerar FOR, CON, DES, APA ou POD', '3d6*5', 'Três d6 vezes 5.', [], neutro('Característica')),
+      rolagem('loucura', 'Acesso de loucura', '1d10[efeito];1d10[duracao]', 'O primeiro dado diz o que acontece, o segundo quantas rodadas dura.', [], loucura),
+      rolagem('melhoria', 'Melhorar perícia marcada', '1d100;1d10[ganho]', 'Se o d100 passar do valor atual, ou sair mais de 95, some o d10.', [alvo('Valor atual', 999, null)], melhoria),
+      rolagem('melhoria_edu', 'Melhorar EDU ou Sorte', '1d100;1d10[ganho]', 'Se o d100 passar do valor atual, some o d10, até 99.', [alvo('Valor atual', 99, null)], melhoriaTeto),
+      rolagem('gerar_maioria', 'Gerar FOR, CON, DES, APA, POD ou Sorte', '3d6*5', 'Três d6 vezes 5.', [], neutro('Característica')),
       rolagem('gerar_alta', 'Gerar TAM, INT ou EDU', '(2d6+6)*5', 'Dois d6 mais 6, vezes 5.', [], neutro('Característica')),
-      rolagem('iniciativa', 'Ordem de combate', '{des}', 'Sem dados: vale a Destreza. Arma de fogo pronta soma 50.', [['des', 'Destreza (some 50 com arma de fogo pronta)', 50, 0, 149, 'atributo']], neutro('Ordem'))
+      rolagem('iniciativa', 'Ordem de combate', '{des}', 'Sem dados: vale a Destreza. Arma de fogo pronta soma 50.', [['des', 'Destreza (some 50 com arma de fogo pronta)', 50, 0, 999, 'atributo']], neutro('Ordem'))
     ],
     ficha: ficha('for|Força|0|99|50;con|Constituição|0|99|50;tam|Tamanho|0|99|50;des|Destreza|0|99|50;apa|Aparência|0|99|50;int|Inteligência|0|99|50;pod|Poder|0|99|50;edu|Educação|0|99|50',
-      'encontrar|Encontrar||25;escutar|Escutar||20;biblioteca|Usar Bibliotecas||20;mythos|Mythos de Cthulhu||0',
+      PERICIAS_COC,
       'pv|Pontos de vida|barra|10|10;san|Sanidade|barra|99|50;pm|Pontos de magia|barra|10|10;sorte|Sorte|contador|99|50',
-      'ocupacao|Ocupação;experiencia|Perícias marcadas para experiência'),
+      'ocupacao|Ocupação;idade|Idade|numero;mov|Movimento;dano_extra|Dano extra;corpo|Corpo;dinheiro|Dinheiro e bens;especialidades|Especialidades (arte, ciência, língua, pilotar);aparencia|Descrição pessoal;crencas|Crenças;pessoas|Pessoas importantes;lugares|Lugares importantes;pertences|Pertences queridos;tracos|Jeito de ser;cicatrizes|Ferimentos e cicatrizes;fobias|Fobias e manias;tomos|Livros, feitiços e artefatos;encontros|Encontros com o estranho;experiencia|Perícias marcadas para experiência'),
     iniciativa: { tipo: 'rolagem', rolagem: 'iniciativa', formula: '{des}', ordem: 'maior', nota: 'Ordem fixa pela Destreza, sem dados.' },
-    condicoes: 'Insanidade temporária;Insanidade indefinida;Insanidade permanente;Ferimento grave;Morrendo',
+    condicoes: 'Insanidade temporária;Insanidade indefinida;Insanidade permanente;Acesso de loucura;Lesão grave;Inconsciente;Morrendo;Preso;Caído;Fora de vista;Mirando',
     turnos: 'Ordem pela Destreza, do maior para o menor; empate pela perícia de luta. É possível adiar o turno.',
-    observacoes: 'PV = (TAM + CON) / 10. PM = POD / 5. Sanidade começa igual ao POD e vai até 99 menos Mythos. Desastre: 100 se a perícia for 50 ou mais, 96 a 100 se for menor. Um teste falho pode ser forçado com justificativa (menos em combate); falhar de novo traz consequência grave. Sorte pode ser gasta ponto a ponto. Não confirmado: a lista de perícias é parcial.'
+    observacoes: 'Vida = (TAM + CON) / 10. Magia = POD / 5. A Sanidade começa igual ao POD e vai até 99 menos Mythos. Desastre: 100, ou de 96 a 100 quando o número pedido é menor que 50. Um teste falho pode ser forçado com justificativa (menos em combate); falhar de novo traz consequência grave. Sorte pode ser gasta ponto a ponto. O resumo completo está em Regras do jogo.'
   });
 
   // ---------- 6. Vampiro 5e ----------
@@ -1024,8 +1066,8 @@
       case 'dnd5e': return { mod: a('des') };
       case 'pf2e': return { mod: p('percepcao') + a('sab') };
       case 'tormenta20': return { mod: p('iniciativa') + a('des') + meio };
-      case 'olddragon2': return { alvo: Math.max(f.atributos.des, f.atributos.sab) };
-      case 'coc7e': return { des: f.atributos.des };
+      case 'olddragon2': return { alvo: Math.max(Number(f.atributos.des) || 0, Number(f.atributos.sab) || 0) };
+      case 'coc7e': return { des: Number(f.atributos.des) || 0 };
       case 'ordem_paranormal': return { atributo: a('agi'), mod: p('iniciativa') };
       case 'cyberpunk_red': return { mod: a('ref') };
       case 'mork_borg': return { mod: a('agilidade') };
@@ -1080,14 +1122,24 @@
     switch (sistemaId) {
       case 'dnd5e': return { padroes: [15, 14, 13, 12, 10, 8], sorteio: '4d6kh3', livre: true, converter: igual, rotulo: 'Sortear 4d6', nota: 'Os valores padrão já estão no que a classe mais usa. Se a mesa preferir, sorteie: cada um soma os três maiores de 4d6. Depois acrescente os bônus do antecedente.' };
       case 'olddragon2': return { sorteio: '3d6', livre: false, converter: igual, rotulo: 'Sortear 3d6', nota: 'Um sorteio de 3d6 para cada atributo, na ordem.' };
-      case 'coc7e': return { sorteio: { for: '3d6*5', con: '3d6*5', tam: '(2d6+6)*5', des: '3d6*5', apa: '3d6*5', int: '(2d6+6)*5', pod: '3d6*5', edu: '(2d6+6)*5' }, livre: false, converter: igual, rotulo: 'Sortear', nota: '3d6 vezes 5; Tamanho, Inteligência e Educação usam 2d6+6 vezes 5.' };
+      case 'coc7e': return { passo: 5, padroes: [80, 70, 60, 60, 50, 50, 50, 40], padroesLivres: true, sorteio: { for: '3d6*5', con: '3d6*5', tam: '(2d6+6)*5', des: '3d6*5', apa: '3d6*5', int: '(2d6+6)*5', pod: '3d6*5', edu: '(2d6+6)*5' }, livre: false, converter: igual, rotulo: 'Sortear', nota: 'Os valores prontos já estão no que a ocupação mais usa, e dá para trocar entre si. Se a mesa preferir, sorteie: 3d6 vezes 5; Tamanho, Inteligência e Educação usam 2d6 mais 6, vezes 5. A Sorte sai nos dados quando a ficha nasce.' };
       case 'mork_borg': return { sorteio: '3d6', livre: false, converter: function (n) { return n <= 4 ? -3 : n <= 6 ? -2 : n <= 8 ? -1 : n <= 12 ? 0 : n <= 14 ? 1 : n <= 16 ? 2 : 3; }, rotulo: 'Sortear 3d6', nota: 'O resultado de 3d6 vira um valor de -3 a +3.' };
       case 'savage_worlds': return { passo: 2 };
       default: return null;
     }
   }
 
-  const api = { criacao: criacao, lista: lista, obter: obter, ler: ler, modificador: modificador, iniciativaDaFicha: iniciativaDaFicha, rolagemDaFicha: rolagemDaFicha, recursosDaFicha: recursosDaFicha };
+  // Tocar num ataque da ficha: qual rolagem abre com o número dele. null nos jogos em que o ataque não é um número só.
+  function rolagemDeAtaque(sistemaId, valor) {
+    if (valor === null || valor === undefined || valor === '' || !Number.isFinite(Number(valor))) return null;
+    const s = obter(sistemaId), ini = (s.iniciativa || {}).rolagem, r = s.rolagens.find(function (x) { return x.id === 'ataque'; }) || s.rolagens.find(function (x) { return x.id !== ini; });
+    const v = r && r.vars.find(function (x) { return x.id === 'mod' || x.id === 'parada' || x.id === 'alvo'; });
+    if (!v || (r.id !== 'ataque' && r.vars.some(function (x) { return x !== v && x.origem === 'atributo'; }))) return null;
+    const vars = {}; vars[v.id] = Number(valor);
+    return { id: r.id, vars: vars };
+  }
+
+  const api = { rolagemDeAtaque: rolagemDeAtaque, criacao: criacao, lista: lista, obter: obter, ler: ler, modificador: modificador, iniciativaDaFicha: iniciativaDaFicha, rolagemDaFicha: rolagemDaFicha, recursosDaFicha: recursosDaFicha };
 
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else raiz.Sistemas = api;

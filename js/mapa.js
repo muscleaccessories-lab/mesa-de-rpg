@@ -220,7 +220,7 @@
       if (s > 22 || noAr) this.placa(p.nome, cx, by + R * 0.62 + 12, Math.max(4, Math.floor(s * p.tam * 1.7 / 7)));
     }
     placa(t, cx, cy, max = 24) {
-      const x = this.x; x.font = "600 12px system-ui, sans-serif"; t = t.length > max ? t.slice(0, max - 1).trim() + "…" : t;
+      const x = this.x; x.font = "600 12px system-ui, sans-serif"; if (t.length > max) { const n = (/ \d+$/.exec(t) || [""])[0]; t = t.slice(0, max - 1 - n.length).trim() + "…" + n; } // o número no fim distingue monstros iguais
       const l = x.measureText(t).width + 10; x.fillStyle = "rgba(24,18,14,.82)"; x.beginPath(); x.roundRect ? x.roundRect(cx - l / 2, cy - 9, l, 18, 5) : x.rect(cx - l / 2, cy - 9, l, 18); x.fill();
       x.fillStyle = "#fff"; x.textAlign = "center"; x.textBaseline = "middle"; x.fillText(t, cx, cy + 0.5);
     }

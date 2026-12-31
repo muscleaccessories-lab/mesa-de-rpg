@@ -18,6 +18,7 @@
  *   Sem dados  zN    se a quantidade for 0 ou menos, rola N dados e fica com o menor
  *   Papel      [nome] depois do dado: 1d12[esperanca]+1d12[medo]
  *   Escolher   maior(a, b), menor(a, b): maior(1d8!, 1d6!), menor(10, 1d6+{mod})
+ *   Metade     metade(a), arredondada para baixo: 1d6+metade(1d4)
  *   Separar    ; rola junto sem somar: 1d6+{mod} ; 2d10[desafio]
  */
 (function (raiz) {
@@ -145,6 +146,7 @@
       if (no.t === 'fn') {
         const vs = no.args.map(constante);
         if (vs.indexOf(null) >= 0) return null;
+        if (no.nome === 'metade') return Math.floor(vs[0] / 2);
         return no.nome === 'maior' ? Math.max.apply(null, vs) : Math.min.apply(null, vs);
       }
       return null;
@@ -175,10 +177,11 @@
     }
 
     function escolha() {
-      const m = casar(/(maior|menor|max|min)\s*\(/iy);
+      const m = casar(/(maior|menor|max|min|metade)\s*\(/iy);
       if (!m) return null;
       const args = [soma()];
       pular();
+      if (/^metade/i.test(m[1])) { exigir(')'); return { t: 'fn', nome: 'metade', args: args }; }
       while (s[i] === ',') { i++; args.push(soma()); pular(); }
       exigir(')');
       if (args.length < 2) throw erro('Use pelo menos dois valores separados por vírgula, como maior(1d8!, 1d6!).');
@@ -505,6 +508,10 @@
       const a = avaliar(no.a, ctx);
       inverter(a.gs);
       return { tot: -a.tot, fixo: -a.fixo, gs: a.gs };
+    }
+    if (no.t === 'fn' && no.nome === 'metade') {
+      const r = avaliar(no.args[0], ctx), tot = Math.floor(r.tot / 2);
+      return { tot: tot, fixo: tot - (r.tot - r.fixo), gs: r.gs };
     }
     if (no.t === 'fn') return avaliarEscolha(no, ctx);
     const a = avaliar(no.a, ctx);

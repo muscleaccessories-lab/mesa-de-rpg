@@ -5,6 +5,7 @@
   const Dados = raiz.Dados || (typeof require === "function" ? require("./dados.js") : null);
   const Boneco = raiz.Boneco || (typeof require === "function" ? require("./boneco.js") : null);
   const Sistemas = raiz.Sistemas || (typeof require === "function" ? require("./sistemas.js") : null);
+  const Acervo = raiz.Acervo || (typeof require === "function" ? require("./acervo.js") : null);
 
   const MAX_JOGADORES = 6;
   const MAX_MENSAGENS = 1500;
@@ -59,13 +60,14 @@
 
   function novoEstado({ nome, mestre, sistemaId, codigo }) {
     return {
-      versao: 2, codigo, nome: texto(nome, 60).trim() || "Nossa mesa", mestre: texto(mestre, 24).trim() || "Mestre",
+      versao: 3, codigo, nome: texto(nome, 60).trim() || "Nossa mesa", mestre: texto(mestre, 24).trim() || "Mestre",
       sistemaId: Sistemas.obter(sistemaId) ? sistemaId : "livre", trancada: false,
       jogadores: {}, removidos: [], fichas: {},
       mapa: { fundo: "pergaminho", imagem: null, cols: LADO, lins: LADO, grade: true, medida: "1,5 m", nevoa: false, abertas: {}, pecas: [] },
       turnos: { ativo: false, rodada: 1, vez: null, ordem: [] },
       relogios: [], audio: { video: null, tocando: false, pos: 0, em: 0, repetir: true },
       cena: null, baralho: { tipo: null, restam: [] }, notas: "", chat: [], proxima: 1,
+      classes: [], monstros: [], // o que o mestre criou para esta mesa
     };
   }
 
@@ -73,7 +75,7 @@
     const m = Sistemas.obter(sistemaId).ficha;
     const f = {
       id: id(), dono, nome: texto(nome, 40).trim() || "Sem nome", sistemaId, retrato: null, boneco: null, resumo: "",
-      atributos: {}, pericias: {}, recursos: {}, outros: {}, extras: [], condicoes: [], inventario: [], moedas: "", notas: "",
+      atributos: {}, pericias: {}, recursos: {}, outros: {}, extras: [], condicoes: [], inventario: [], ataques: [], moedas: "", notas: "",
     };
     for (const a of m.atributos) f.atributos[a.id] = a.padrao == null ? 0 : a.padrao;
     for (const p of m.pericias) f.pericias[p.id] = p.padrao == null ? 0 : p.padrao;
@@ -85,13 +87,52 @@
     return f;
   }
 
+  // Ficha antiga recebe os campos que o sistema ganhou depois que ela nasceu. Nada do que já estava escrito muda.
+  function completar(f) {
+    const m = Sistemas.obter(f.sistemaId).ficha, nova = novaFicha(f.sistemaId, f.dono, f.nome);
+    if (!Array.isArray(f.ataques)) f.ataques = [];
+    if (f.criatura) return;
+    const eram = Object.keys(f.pericias).length;
+    for (const p of ["atributos", "pericias", "recursos", "outros"]) for (const x of m[p]) if (!tem(f[p], x.id)) f[p][x.id] = nova[p][x.id];
+    const d = Object.keys(f.pericias).length > eram && Acervo.derivados(f.sistemaId, f.atributos);
+    if (d) Object.assign(f.pericias, d.pericias);
+  }
+
+  // ---------- modelos de monstro e classes da mesa ----------
+  const numeros = (o, lista, min, max) => { const r = {}; if (o && typeof o === "object") for (const x of lista) if (tem(o, x.id) && o[x.id] !== "" && o[x.id] != null) { const n = numero(o[x.id], min, max, null); if (n != null) r[x.id] = n; } return r; };
+  const PERDA = /^\s*(\d*d?\d+(?:\+\d+)?)\s*\/\s*(\d*d?\d+(?:\+\d+)?)\s*$/i;
+  // Os dois lados são conferidos antes de rolar: um dado impossível não pode falhar no meio do teste.
+  const perda = (v) => { const m = PERDA.exec(texto(v, 24)); if (!m) return ""; const p = [m[1].toLowerCase(), m[2].toLowerCase()]; try { p.forEach((x) => Dados.rolar(x)); } catch (_) { return ""; } return p.join("/"); };
+  function limparAtaque(a, sid) {
+    const nome = texto(a && a.nome, 60).trim(); if (!nome) return null;
+    const pericia = typeof a.pericia === "string" && Sistemas.obter(sid).ficha.pericias.some((p) => p.id === a.pericia) ? a.pericia : null;
+    return { id: id(), nome, pericia, valor: pericia ? null : numero(a.valor, -999, 999, null), dano: texto(a.dano, 60).trim(), nota: texto(a.nota, 300), empala: !!a.empala };
+  }
+  function limparMonstro(m, sid) {
+    const s = Sistemas.obter(sid).ficha, o = m && typeof m === "object" ? m : {}, lista = (l, max) => (Array.isArray(l) ? l.slice(0, max) : []), outros = {};
+    for (const x of s.outros) if (o.outros && typeof o.outros === "object" && tem(o.outros, x.id)) { const t = texto(o.outros[x.id], 120).trim(); if (t) outros[x.id] = t; }
+    return {
+      nome: texto(o.nome, 36).trim() || recusar("Dê um nome para o monstro."), desc: texto(o.desc, 1000), tam: inteiro(o.tam, 1, 5, 1), boneco: Boneco.limpar(o.boneco),
+      atributos: numeros(o.atributos, s.atributos, -9999, 9999), pericias: numeros(o.pericias, s.pericias, -9999, 9999), recursos: numeros(o.recursos, s.recursos, 0, 9999), outros,
+      ataques: lista(o.ataques, 12).map((a) => limparAtaque(a, sid)).filter(Boolean), sanidade: perda(o.sanidade),
+      extras: lista(o.extras, 20).map((x) => ({ nome: texto(x && x.nome, 60).trim(), valor: texto(x && x.valor, 500) })).filter((x) => x.nome),
+    };
+  }
+  function limparClasse(c, sid) {
+    const s = Sistemas.obter(sid).ficha, o = c && typeof c === "object" ? c : {};
+    const r = { nome: texto(o.nome, 40).trim() || recusar("Dê um nome para a classe."), visual: tem(Boneco.CLASSES, o.visual) ? o.visual : "aventureiro", desc: texto(o.desc, 600), pericias: (Array.isArray(o.pericias) ? [...new Set(o.pericias)] : []).filter((p) => s.pericias.some((x) => x.id === p)).slice(0, 12) };
+    if (Acervo.classes(sid).length) { const min = inteiro(o.credito && o.credito[0], 0, 99, 0); r.credito = [min, Math.max(min, inteiro(o.credito && o.credito[1], 0, 99, 99))]; r.formula = tem(Acervo.FORMULAS, o.formula) ? o.formula : "edu4"; }
+    return r;
+  }
+
   class Mesa {
     constructor(estado, op = {}) {
       this.e = estado;
       this.agora = op.agora || (() => Date.now());
       this.rng = op.rng;
       // Mesas antigas nasciam com 20 x 15 casas, que deixavam faixas vazias na tela.
-      if (!(estado.versao >= 2)) { const m = estado.mapa; if (!m.imagem && m.cols === 20 && m.lins === 15) crescer(m, LADO, LADO); estado.versao = 2; }
+      if (!(estado.versao >= 2)) { const m = estado.mapa; if (!m.imagem && m.cols === 20 && m.lins === 15) crescer(m, LADO, LADO); }
+      if (!(estado.versao >= 3)) { for (const k of ["classes", "monstros"]) if (!Array.isArray(estado[k])) estado[k] = []; for (const f of Object.values(estado.fichas)) completar(f); estado.versao = 3; }
     }
 
     // ---------- quem é quem ----------
@@ -118,6 +159,23 @@
       return msg;
     }
     aviso(t, canal = "geral") { return this.postar({ canal, tipo: "aviso", texto: t }); }
+
+    // Contas que o jogo tira dos atributos. nova: a ficha acabou de nascer e recebe tudo; senão só os limites e o que estava abaixo da conta mudam.
+    derivar(f, nova) {
+      const d = Acervo.derivados(f.sistemaId, f.atributos, f.outros.idade, f.pericias.mythos);
+      if (!d) return false;
+      for (const k of Object.keys(d.recursos)) { const r = f.recursos[k]; if (!r) continue; const cheio = r.v >= r.max; r.max = d.recursos[k]; if (nova) r.v = k === "san" ? Math.min(d.sanidade, r.max) : r.max; else if (r.v > r.max || (cheio && k !== "san")) r.v = r.max; }
+      Object.assign(f.outros, d.outros);
+      for (const k of Object.keys(d.pericias)) if (tem(f.pericias, k)) f.pericias[k] = nova ? d.pericias[k] : Math.max(d.pericias[k], f.pericias[k]);
+      return true;
+    }
+    // Casa livre mais perto de onde se pediu, para as peças novas não nascerem uma em cima da outra.
+    vaga(x, y, tam) {
+      const m = this.e.mapa, livre = (a, b, f) => a >= 0 && b >= 0 && a + tam <= m.cols && b + tam <= m.lins && !m.pecas.some((p) => a < p.x + p.tam + f && p.x < a + tam + f && b < p.y + p.tam + f && p.y < b + tam + f);
+      // Primeiro com uma casa de folga, para os nomes não se cobrirem; se o mapa estiver cheio, encostadas.
+      for (const [f, longe] of [[1, 8], [0, Math.max(m.cols, m.lins)]]) for (let d = 0; d < longe; d++) for (let b = y - d; b <= y + d; b++) for (let a = x - d; a <= x + d; a++) if (Math.max(Math.abs(a - x), Math.abs(b - y)) === d && livre(a, b, f)) return { x: a, y: b };
+      return { x: Math.max(0, Math.min(x, m.cols - tam)), y: Math.max(0, Math.min(y, m.lins - tam)) };
+    }
 
     ficha(fid, quem) {
       const f = Object.prototype.hasOwnProperty.call(this.e.fichas, fid) ? this.e.fichas[fid] : null;
@@ -174,7 +232,7 @@
         else if (f.dono !== "mestre") {
           const barra = Sistemas.obter(f.sistemaId).ficha.recursos.find((r) => r.tipo === "barra");
           fichas[f.id] = { id: f.id, dono: f.dono, nome: f.nome, retrato: f.retrato, boneco: f.boneco || null, resumo: f.resumo, condicoes: f.condicoes, sistemaId: f.sistemaId, publica: true,
-            barra: barra ? { nome: barra.nome, ...f.recursos[barra.id] } : null };
+            barra: barra && f.recursos[barra.id] ? { nome: barra.nome, ...f.recursos[barra.id] } : null };
         }
       }
       const vePeca = (p) => mestre || this.donoDaPeca(p) === quem || (!p.oculta && this.casaAberta(p));
@@ -184,22 +242,24 @@
         if (f) {
           r.retrato = f.retrato; r.boneco = f.boneco || null; r.condicoes = f.condicoes;
           const b = Sistemas.obter(f.sistemaId).ficha.recursos.find((x) => x.tipo === "barra");
-          if (b && (mestre || f.dono !== "mestre" || p.mostrarVida)) r.vida = { ...f.recursos[b.id] };
+          if (b && f.recursos[b.id] && (mestre || f.dono !== "mestre" || p.mostrarVida)) r.vida = { ...f.recursos[b.id] };
         }
         return r;
       });
       // Personagem do mestre que ninguém vê no mapa também não aparece na ordem de turnos, até o mestre mostrar.
-      const some = (o) => { const f = o.fid && e.fichas[o.fid], ps = f && f.dono === "mestre" ? e.mapa.pecas.filter((p) => p.fid === o.fid) : []; return o.oculta == null ? !!f && f.dono === "mestre" && !f.publica && !ps.some((p) => !p.oculta && this.casaAberta(p)) : o.oculta; };
+      const some = (o) => { const f = o.fid && e.fichas[o.fid]; return o.oculta == null ? !!f && this.escondida(f) : o.oculta; };
       const turnos = { ...e.turnos, ordem: e.turnos.ordem.filter((o) => mestre || !some(o)).map((o) => ({ ...o, oculta: some(o) })) };
       if (!mestre && turnos.vez && !turnos.ordem.some((o) => o.id === turnos.vez)) turnos.vez = "oculta";
       const v = {
-        mesa: { nome: e.nome, mestre: e.mestre, sistemaId: e.sistemaId, trancada: e.trancada, jogadores },
+        mesa: { nome: e.nome, mestre: e.mestre, sistemaId: e.sistemaId, trancada: e.trancada, jogadores, classes: e.classes.filter((c) => c.sid === e.sistemaId) },
         fichas, mapa: { ...e.mapa, abertas: mestre || e.mapa.nevoa ? e.mapa.abertas : {}, pecas }, turnos,
         relogios: e.relogios.filter((r) => mestre || !r.oculto), audio: e.audio, cena: e.cena,
       };
-      if (mestre) v.notas = e.notas;
+      if (mestre) { v.notas = e.notas; v.monstros = e.monstros.filter((m) => m.sid === e.sistemaId); }
       return v;
     }
+    // Personagem do mestre que os jogadores não enxergam no mapa.
+    escondida(f) { return f.dono === "mestre" && !this.e.mapa.pecas.some((p) => p.fid === f.id && !p.oculta && this.casaAberta(p)); }
     podeVerArquivo(quem, bid) {
       if (!BLOB.test(bid)) return false;
       if (quem === "mestre") return true;
@@ -251,6 +311,7 @@
       if (carta.startsWith("Curinga")) b.curinga = true;
       return { carta, restam: b.restam.length };
     }
+    rolarNome(rid) { return (Sistemas.obter(this.e.sistemaId).rolagens.find((x) => x.id === rid) || {}).nome || "Rolagem"; }
     rolarFormula(quem, a) {
       const s = Sistemas.obter(this.e.sistemaId);
       const r = a.rolagem ? s.rolagens.find((x) => x.id === a.rolagem) : null;
@@ -264,7 +325,7 @@
       const formula = r ? r.formula : texto(a.formula, 200);
       let res;
       try { res = Dados.rolar(formula, { vars, especiais: s.especiais || undefined, rng: this.rng }); } catch (err) { recusar(err.message); }
-      const leitura = r ? Sistemas.ler(s.id, r.id, res, vars) : null;
+      const leitura = r ? Sistemas.ler(s.id, r.id, res, vars) : a.dano && res.tipo === "soma" ? { rotulo: `${Math.max(0, res.total)} de dano`, nivel: "neutro", detalhe: "" } : null;
       return { res, leitura, rotulo: texto(a.rotulo, 60) || (r ? r.nome : ""), vars };
     }
   }
@@ -279,9 +340,9 @@
       this.postar({ canal: this.canalDe(quem, a.canal), tipo: "fala", de: quem, nome: this.nomeDe(quem), texto: t, anexo });
     },
     rolar(quem, a) {
-      const { res, leitura, rotulo } = this.rolarFormula(quem, a);
-      const f = a.fid ? this.ficha(a.fid, quem) : null;
-      this.postar({ canal: this.canalDe(quem, a.canal), tipo: "rolagem", de: quem, nome: f ? f.nome : this.nomeDe(quem), rotulo, res, leitura });
+      const { res, leitura, rotulo } = this.rolarFormula(quem, a), canal = this.canalDe(quem, a.canal);
+      const f = a.fid ? this.ficha(a.fid, quem) : null, segredo = f && canal !== "mestre" && this.escondida(f); // o dado aparece, mas não conta quem está escondido
+      this.postar({ canal, tipo: "rolagem", de: quem, nome: f && !segredo ? f.nome : this.nomeDe(quem), rotulo: segredo ? (a.rolagem ? this.rolarNome(a.rolagem) : a.dano ? "Dano" : "Rolagem") : rotulo, res, leitura });
     },
     carta(quem, a) {
       const { carta, restam } = this.sacar(a.tipo, a.embaralhar);
@@ -299,7 +360,13 @@
       if (pedido) f.pedido = pedido;
       f.boneco = Boneco.limpar(a.boneco); f.resumo = texto(a.resumo, 120);
       if (a.atributos && typeof a.atributos === "object") for (const x of Sistemas.obter(f.sistemaId).ficha.atributos) if (tem(a.atributos, x.id)) f.atributos[x.id] = numero(a.atributos[x.id], x.min == null ? -9999 : x.min, x.max == null ? 9999 : x.max, f.atributos[x.id]);
-      if (a.outros && typeof a.outros === "object") for (const o of Sistemas.obter(f.sistemaId).ficha.outros) if (o.tipo !== "numero" && tem(a.outros, o.id)) f.outros[o.id] = texto(a.outros[o.id], 120);
+      if (a.outros && typeof a.outros === "object") for (const o of Sistemas.obter(f.sistemaId).ficha.outros) if (tem(a.outros, o.id)) f.outros[o.id] = o.tipo === "numero" ? String(numero(a.outros[o.id], 0, 999, "")) : texto(a.outros[o.id], 300);
+      for (const x of Array.isArray(a.extras) ? a.extras.slice(0, 8) : []) { const nome = texto(x && x.nome, 60).trim(); if (nome) f.extras.push({ id: id(), nome, valor: texto(x.valor, 600) }); }
+      const derivou = this.derivar(f, true);
+      // As perícias enviadas entram depois das contas: valem elas, nunca abaixo do que o atributo já dá.
+      for (const [k, v] of Object.entries(numeros(a.pericias, Sistemas.obter(f.sistemaId).ficha.pericias, -999, 999))) f.pericias[k] = derivou && ["esquivar", "lingua_nativa"].includes(k) ? Math.max(f.pericias[k], v) : v;
+      if (derivou && f.pericias.mythos > 0) this.derivar(f, false);
+      if (derivou) { const sorte = () => Dados.rolar("3d6*5", { rng: this.rng }).total, anos = Number(f.outros.idade); f.recursos.sorte.v = anos >= 15 && anos < 20 ? Math.max(sorte(), sorte()) : sorte(); f.ataques.push(limparAtaque(Acervo.armas(f.sistemaId)[0][1][0], f.sistemaId)); this.aviso(`Sorte de ${f.nome}: ${f.recursos.sorte.v}.`, dono === "mestre" ? "mestre" : "geral"); }
       for (const n of Array.isArray(a.itens) ? a.itens.slice(0, 8) : []) { const nome = texto(n, 80).trim(); if (nome) f.inventario.push({ id: id(), nome, qtd: 1, peso: 0, desc: "", equipado: true }); }
       this.e.fichas[f.id] = f;
       return [{ tipo: "fichaNova", para: quem, fid: f.id, pedido: pedido ? a.pedido : undefined }];
@@ -313,6 +380,15 @@
       this.aviso(`${this.nomeDe(quem)} sorteou atributos: ${valores.join(", ")}.`, quem === "mestre" ? "mestre" : "geral");
       return [{ tipo: "atributos", para: quem, valores }];
     },
+    // As melhorias de Educação que a idade dá, roladas à vista da mesa enquanto a pessoa ainda monta o investigador.
+    "educacao.melhorar"(quem, a) {
+      if (this.e.sistemaId !== "coc7e") recusar("Neste sistema a idade não muda os atributos.");
+      const antes = inteiro(a.valor, 0, 99, 50), anos = inteiro(a.idade, 0, 120, 20), n = Acervo.melhoriasDeEdu(anos); let v = antes;
+      if (!n) recusar("Antes dos 20 anos não há melhoria de Educação.");
+      for (let i = 0; i < n; i++) if (Dados.rolar("1d100", { rng: this.rng }).total > v) v = Math.min(99, v + Dados.rolar("1d10", { rng: this.rng }).total);
+      this.aviso(`${this.nomeDe(quem)} rolou ${n === 1 ? "1 melhoria" : n + " melhorias"} de Educação: ${v > antes ? `de ${antes} para ${v}` : `continua ${antes}`}.`, quem === "mestre" ? "mestre" : "geral");
+      return [{ tipo: "educacao", para: quem, valor: v }];
+    },
     "ficha.campo"(quem, a) {
       const f = this.ficha(a.fid, quem);
       const [parte, k, sub] = Array.isArray(a.campo) ? a.campo : [];
@@ -324,7 +400,8 @@
       else if (parte === "boneco") f.boneco = Boneco.limpar(a.valor);
       else if (parte === "atributos" || parte === "pericias") {
         const c = chave(k);
-        if (!tem(f[parte], c)) recusar("Campo inválido.");
+        if (!tem(f[parte], c) && !Sistemas.obter(f.sistemaId).ficha[parte].some((x) => x.id === c)) recusar("Campo inválido.");
+        if (f.criatura && parte === "pericias" && a.valor === null) { delete f.pericias[c]; return; } // o monstro só guarda as perícias que tem
         f[parte][c] = numero(a.valor, -9999, 9999, 0);
       } else if (parte === "recursos") {
         const r = tem(f.recursos, chave(k)) ? f.recursos[k] : null;
@@ -352,11 +429,34 @@
     "extra.por"(quem, a) {
       const f = this.ficha(a.fid, quem);
       const x = f.extras.find((i) => i.id === a.id);
-      const novo = { nome: texto(a.nome, 60).trim() || "Campo", valor: texto(a.valor, 500) };
+      const novo = { nome: texto(a.nome, 60).trim() || "Campo", valor: texto(a.valor, 600) };
       if (x) Object.assign(x, novo);
       else { if (f.extras.length >= 60) recusar("Limite de campos atingido."); f.extras.push({ id: id(), ...novo }); }
     },
     "extra.tirar"(quem, a) { const f = this.ficha(a.fid, quem); f.extras = f.extras.filter((i) => i.id !== a.id); },
+    "ataque.por"(quem, a) {
+      const f = this.ficha(a.fid, quem), novo = limparAtaque(a.ataque, f.sistemaId) || recusar("Dê um nome para o ataque."), x = f.ataques.find((i) => i.id === (a.ataque || {}).id);
+      if (x) Object.assign(x, novo, { id: x.id });
+      else { if (f.ataques.length >= 30) recusar("Limite de ataques atingido."); f.ataques.push(novo); }
+    },
+    "ataque.tirar"(quem, a) { const f = this.ficha(a.fid, quem); f.ataques = f.ataques.filter((i) => i.id !== a.id); },
+    "ficha.derivar"(quem, a) { if (!this.derivar(this.ficha(a.fid, quem), false)) recusar("Neste sistema não há essa conta."); },
+    // Teste de Sanidade com a perda já descontada: "0/1d6" é quanto se perde ao passar e ao falhar.
+    sanidade(quem, a) {
+      const f = this.ficha(a.fid, quem), r = f.recursos.san, canal = this.canalDe(quem, a.canal);
+      if (!r || f.sistemaId !== this.e.sistemaId || f.sistemaId !== "coc7e") recusar("Esta ficha não usa Sanidade nesta mesa.");
+      const [boa, ruim] = (perda(a.perda) || recusar("Escreva a perda assim: 0/1D6.")).split("/"), antes = Math.max(0, r.v);
+      const { res, leitura } = this.rolarFormula(quem, { rolagem: "sanidade", vars: { alvo: antes } }), passou = leitura.nivel === "sucesso" || leitura.nivel === "critico", formula = passou ? boa : ruim;
+      let p; try { p = Dados.rolar(formula, { rng: leitura.nivel === "desastre" ? () => 0.9999999 : this.rng }); } catch (err) { recusar(err.message); }
+      const perdeu = Math.min(antes, Math.max(0, p.total)); r.v = antes - perdeu;
+      // A insanidade indefinida soma tudo o que se perdeu no mesmo dia de jogo. O mestre começa um dia novo quando quiser.
+      const dia = f.sanDia && f.sanDia.foi > 0 ? f.sanDia : (f.sanDia = { de: antes, foi: 0, avisou: false }); dia.foi += perdeu;
+      this.postar({ canal, tipo: "rolagem", de: quem, nome: f.nome, rotulo: "Sanidade", res, leitura: { rotulo: passou ? "Passou" : leitura.nivel === "desastre" ? "Desastre" : "Falhou", nivel: leitura.nivel, detalhe: `${perdeu ? `Perdeu ${perdeu} (${formula.toUpperCase()}).` : "Não perdeu nada."} Sanidade: ${r.v}.` } });
+      const poe = (c) => { if (!f.condicoes.includes(c)) f.condicoes.push(c); };
+      if (perdeu && !r.v) { poe("Insanidade permanente"); this.aviso(`${f.nome} chegou a 0 de Sanidade e se perdeu para sempre.`, canal); }
+      else if (perdeu >= 5) this.aviso(`${f.nome} perdeu 5 ou mais de uma vez. Teste de INT: se passar, começa um acesso de loucura.`, canal);
+      if (r.v && perdeu && !dia.avisou && dia.foi >= dia.de / 5) { dia.avisou = true; poe("Insanidade indefinida"); this.aviso(`${f.nome} perdeu ${dia.foi} de Sanidade no mesmo dia, um quinto ou mais do que tinha: insanidade indefinida.`, canal); }
+    },
     "ficha.apagar"(quem, a) {
       const f = this.ficha(a.fid, quem);
       delete this.e.fichas[f.id];
@@ -399,7 +499,7 @@
       if (m.pecas.some((p) => p.fid === f.id)) recusar("Esse personagem já está no mapa.");
       if (m.pecas.length >= 200) recusar("O mapa já tem peças demais.");
       const j = this.e.jogadores[f.dono];
-      m.pecas.push({ id: id(), fid: f.id, nome: f.nome, cor: j ? j.cor : "#4a4f57", tam: 1, x: inteiro(a.x, 0, m.cols - 1, 0), y: inteiro(a.y, 0, m.lins - 1, 0), oculta: false, mostrarVida: false });
+      m.pecas.push({ id: id(), fid: f.id, nome: f.nome, cor: j ? j.cor : "#4a4f57", ...((tam) => ({ tam, x: inteiro(a.x, 0, m.cols - tam, 0), y: inteiro(a.y, 0, m.lins - tam, 0) }))(inteiro(f.tam, 1, 5, 1)), oculta: false, mostrarVida: false });
     },
     apontar(quem, a) {
       const m = this.e.mapa, j = this.e.jogadores[quem];
@@ -471,6 +571,37 @@
       delete c.pedido; c.id = id(); c.dono = "mestre"; c.nome = texto(`${f.nome} 2`, 40);
       this.e.fichas[c.id] = c;
     },
+    // Põe na mesa um monstro pronto do acervo ou um que o mestre criou: uma ficha por criatura e, se pedir, a peça escondida no mapa.
+    "monstro.por"(_q, a) {
+      const e = this.e, sid = e.sistemaId, pronto = Acervo.monstro(sid, a.id), base = pronto ? limparMonstro({ ...pronto, boneco: pronto.boneco.classe ? { ...Boneco.padrao(pronto.boneco.classe), ...pronto.boneco.jeito } : pronto.boneco }, sid) : e.monstros.find((m) => m.id === a.id && m.sid === sid);
+      if (!base) recusar("Esse monstro não existe mais.");
+      const qtd = inteiro(a.qtd, 1, 12, 1), m = e.mapa, iguais = Object.values(e.fichas).filter((f) => f.criatura === base.nome), fids = [];
+      if (Object.keys(e.fichas).length + qtd > 240) recusar("Limite de fichas atingido.");
+      if (a.mapa && m.pecas.length + qtd > 200) recusar("O mapa já tem peças demais.");
+      let n = iguais.reduce((x, f) => Math.max(x, Number((/ (\d+)$/.exec(f.nome) || [0, 1])[1])), 0);
+      for (let i = 0; i < qtd; i++) {
+        const f = novaFicha(sid, "mestre", qtd > 1 || n ? `${base.nome} ${++n}` : base.nome), c = JSON.parse(JSON.stringify(base));
+        Object.assign(f, { criatura: base.nome, tam: c.tam, boneco: c.boneco, resumo: texto(pronto ? pronto.grupo : "Monstro da mesa", 120), atributos: c.atributos, pericias: c.pericias, outros: c.outros, recursos: {}, notas: c.desc, sanidade: c.sanidade,
+          ataques: c.ataques.map((x) => ({ ...x, id: id() })), extras: c.extras.map((x) => ({ id: id(), ...x })) });
+        for (const k of Object.keys(c.recursos)) f.recursos[k] = { v: c.recursos[k], max: c.recursos[k] };
+        e.fichas[f.id] = f; fids.push(f.id);
+        if (a.mapa) m.pecas.push({ id: id(), fid: f.id, nome: f.nome, cor: "#4a4f57", tam: Math.min(c.tam, m.cols, m.lins), ...this.vaga(inteiro(a.x, 0, m.cols - 1, 0), inteiro(a.y, 0, m.lins - 1, 0), Math.min(c.tam, m.cols, m.lins)), oculta: a.oculta !== false, mostrarVida: false });
+      }
+      return [{ tipo: "monstros", para: "mestre", fids, mapa: !!a.mapa }];
+    },
+    "dia.novo"() { for (const f of Object.values(this.e.fichas)) if (f.sanDia) f.sanDia = null; this.aviso("Começou um novo dia de jogo."); },
+    "monstro.salvar"(_q, a) {
+      const e = this.e, novo = limparMonstro(a.monstro, e.sistemaId), x = e.monstros.find((m) => m.id === a.id);
+      if (x) Object.assign(x, novo);
+      else { if (e.monstros.length >= 100) recusar("Limite de monstros atingido."); e.monstros.push({ id: id(), sid: e.sistemaId, ...novo }); }
+    },
+    "monstro.tirar"(_q, a) { this.e.monstros = this.e.monstros.filter((m) => m.id !== a.id); },
+    "classe.salvar"(_q, a) {
+      const e = this.e, nova = limparClasse(a.classe, e.sistemaId), x = e.classes.find((c) => c.id === a.id);
+      if (x) Object.assign(x, nova);
+      else { if (e.classes.length >= 40) recusar("Limite de classes atingido."); e.classes.push({ id: id(), sid: e.sistemaId, ...nova }); }
+    },
+    "classe.tirar"(_q, a) { this.e.classes = this.e.classes.filter((c) => c.id !== a.id); },
     "mapa.config"(_q, a) {
       const m = this.e.mapa;
       if (a.fundo != null) { if (!FUNDOS.includes(a.fundo)) recusar("Fundo desconhecido."); m.fundo = a.fundo; }
@@ -497,7 +628,7 @@
     "peca.nova"(_q, a) {
       const m = this.e.mapa;
       if (m.pecas.length >= 200) recusar("O mapa já tem peças demais.");
-      const f = a.fid ? this.ficha(a.fid, "mestre") : null, tam = inteiro(a.tam, 1, 5, 1);
+      const f = a.fid ? this.ficha(a.fid, "mestre") : null, tam = inteiro(a.tam, 1, 5, inteiro(f && f.tam, 1, 5, 1));
       const j = f && this.e.jogadores[f.dono];
       m.pecas.push({ id: id(), fid: f ? f.id : null, nome: texto(a.nome, 40).trim() || (f ? f.nome : "Peça"), cor: cor(a.cor, j ? j.cor : "#4a4f57"), tam,
         x: inteiro(a.x, 0, m.cols - tam, 0), y: inteiro(a.y, 0, m.lins - tam, 0), oculta: !!a.oculta, mostrarVida: false, boneco: f ? null : Boneco.limpar(a.boneco) });

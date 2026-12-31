@@ -51,10 +51,13 @@
   function folha(titulo, corpo, acoes = [], p = {}) {
     const d = h("dialog", { class: "folha " + (p.class || ""), "aria-label": titulo });
     const fechar = () => { if (d.open) d.close(); };
-    d.append(...[h("div", { class: "folha-topo" }, h("h2", {}, titulo), btIco("fechar", "Fechar", fechar)), h("div", { class: "folha-corpo" }, corpo),
-      acoes.length ? h("div", { class: "folha-pe" }, acoes.map((a) => bt(a.t, async (e) => { const b = e.currentTarget; if (b.disabled) return; b.disabled = true; try { if (a.f && (await a.f()) === false) return; fechar(); } finally { b.disabled = false; } }, { class: a.c || "" }))) : null].filter(Boolean));
+    // Formulário comprido (p.mudou) pergunta antes de jogar fora o que a pessoa escreveu.
+    const sair = () => { if (p.mudou && p.mudou()) confirmar("Sair sem salvar?", "O que você escreveu aqui se perde.", "Sair sem salvar", () => { fechar(); }); else fechar(); };
+    d.addEventListener("cancel", (e) => { if (p.mudou) { e.preventDefault(); sair(); } });
+    d.append(...[h("div", { class: "folha-topo" }, h("h2", {}, titulo), btIco("fechar", "Fechar", sair)), h("div", { class: "folha-corpo" }, corpo),
+      acoes.length ? h("div", { class: "folha-pe" }, acoes.map((a) => bt(a.t, async (e) => { const b = e.currentTarget; if (b.disabled) return; if (a.sai) return sair(); b.disabled = true; try { if (a.f && (await a.f()) === false) return; fechar(); } finally { b.disabled = false; } }, { class: a.c || "" }))) : null].filter(Boolean));
     let fora = false; d.addEventListener("pointerdown", (e) => { fora = e.target === d; });
-    d.addEventListener("click", (e) => { if (e.target === d && fora) fechar(); }); // o toque que abriu a folha não pode fechá-la
+    d.addEventListener("click", (e) => { if (e.target === d && fora) sair(); }); // o toque que abriu a folha não pode fechá-la
     d.addEventListener("close", () => { d.remove(); if (p.aoFechar) p.aoFechar(); });
     d.tabIndex = -1; document.body.append(d); d.showModal(); d.focus(); d.fechar = fechar; return d;
   }
@@ -266,6 +269,11 @@
     if (ev.tipo === "efeito") Som.efeito(ev.nome);
     if (ev.tipo === "apontar") mapa.apontar(ev);
     if (ev.tipo === "atributos" && ui.aoSortear) ui.aoSortear(ev.valores);
+    if (ev.tipo === "educacao" && ui.aoEstudar) ui.aoEstudar(ev.valor);
+    if (ev.tipo === "monstros" && ev.fids.length) {
+      const f = ev.fids[0];
+      if (ev.mapa) { aba("mesa"); mapa.focarQuando((p) => p.fid === f); } else { ui.fid = ev.fids.length > 1 ? null : f; ui.parteFicha = "ficha"; aba("ficha"); pintar("ficha"); }
+    }
     if (ev.tipo === "fichaNova") {
       const c = ui.criando && ev.pedido === ui.criando.pedido ? ui.criando : null;
       if (!c && ev.pedido && ev.pedido === ui.criado) return; // resposta repetida do mesmo personagem
@@ -389,7 +397,7 @@
 
   function verPeca(id) {
     const p = V().mapa.pecas.find((x) => x.id === id); if (!p) return;
-    const f = p.fid && V().fichas[p.fid], meu = S.mestre || p.dono === S.quem, b = f && !f.publica && sis(f.sistemaId).ficha.recursos.find((r) => r.tipo === "barra");
+    const f = p.fid && V().fichas[p.fid], meu = S.mestre || p.dono === S.quem, b = f && !f.publica && sis(f.sistemaId).ficha.recursos.find((r) => r.tipo === "barra" && f.recursos[r.id]);
     const corpo = [];
     if (p.condicoes && p.condicoes.length) corpo.push(h("p", { class: "conds" }, p.condicoes.join(", ")));
     if (b && meu) corpo.push(ajusteVida(f, b)); else if (p.vida) corpo.push(h("p", {}, `Vida: ${p.vida.v} de ${p.vida.max}`));
@@ -399,10 +407,10 @@
     if (f && meu && V().turnos.ativo && !V().turnos.ordem.some((o) => o.fid === f.id)) bs.push(bt("Rolar iniciativa", fechaE(() => iniciativa(f)), { i: "d20" }));
     if (S.mestre) {
       if (!f && V().turnos.ativo) bs.push(bt("Pôr na ordem de turnos", fechaE(() => { const v = numero(10), por = () => pedir({ a: "turno.por", nome: p.nome, valor: v.value, oculta: p.oculta }); if (porGrupos()) return por(); folha(p.nome, campo("Iniciativa", v), [{ t: "Pôr na ordem", c: "forte", f: por }]); })));
-      if (!f) bs.push(bt(p.boneco ? "Mudar miniatura" : "Montar miniatura", fechaE(() => criador.visual({ titulo: p.nome, sid: sis().id, boneco: p.boneco, cor: p.cor, aoSalvar: (b) => pedir({ a: "peca.editar", id, boneco: b }) })), { i: "editar" }));
+      if (!f) bs.push(bt(p.boneco ? "Mudar miniatura" : "Montar miniatura", fechaE(() => criador.visual({ titulo: p.nome, sid: sis().id, boneco: p.boneco, cor: p.cor, criaturas: true, aoSalvar: (b) => pedir({ a: "peca.editar", id, boneco: b }) })), { i: "editar" }));
       bs.push(bt(p.oculta ? "Mostrar aos jogadores" : "Esconder dos jogadores", fechaE(() => pedir({ a: "peca.editar", id, oculta: !p.oculta })), { i: "abrir" }));
       if (f && f.dono === "mestre") bs.push(bt(p.mostrarVida ? "Esconder a vida" : "Mostrar a vida a todos", fechaE(() => pedir({ a: "peca.editar", id, mostrarVida: !p.mostrarVida }))));
-      bs.push(h("div", { class: "tamanhos" }, h("span", {}, "Tamanho"), [1, 2, 3, 4].map((t) => bt(`${t}×${t}`, fechaE(() => pedir({ a: "peca.editar", id, tam: t })), { class: p.tam === t ? "ativa" : "" }))));
+      bs.push(h("div", { class: "tamanhos" }, h("span", {}, "Tamanho"), [1, 2, 3, 4, 5].map((t) => bt(`${t}×${t}`, fechaE(() => pedir({ a: "peca.editar", id, tam: t })), { class: p.tam === t ? "ativa" : "" }))));
       bs.push(bt("Tirar do mapa", fechaE(() => pedir({ a: "peca.apagar", id })), { class: "perigo", i: "lixo" }));
     }
     if (!bs.length && !corpo.length) corpo.push(h("p", { class: "nota" }, "Você só vê o que o mestre mostrou."));
@@ -498,10 +506,11 @@
     const s = sis(f.sistemaId), abre = (r, rotulo) => abrirDados({ aberta: r.id, vars: { [r.id]: r.vars }, rotulo, fid: f.id }), r = Sistemas.rolagemDaFicha(f.sistemaId, f, tipo, idc);
     if (f.sistemaId !== V().mesa.sistemaId) return recado(`Esta ficha é de ${s.nome}, e a mesa agora usa outro sistema.`, "ruim");
     if (!s.somaPericia) return abre(r, nome);
+    const dele = (parte) => s.ficha[parte].filter((x) => Object.prototype.hasOwnProperty.call(f[parte], x.id)); // o monstro só tem algumas
     // Jogos que somam atributo e perícia: pergunta o que falta antes de montar a rolagem.
     const chave = Object.keys(r.vars).find((k) => ["parada", "mod"].includes(k)), base = r.vars[chave] || 0, com = (v, outro) => { r.vars[chave] = base + v; abre(r, outro ? `${nome} + ${outro}` : nome); };
-    if (tipo === "pericia") { const d = folha(`${nome} com qual atributo?`, h("div", { class: "chips" }, s.ficha.atributos.map((a) => bt(`${a.nome} ${f.atributos[a.id]}`, () => { d.fechar(); com(f.atributos[a.id], a.nome); }, { class: "chip" })))); return; }
-    const n = numero(0), d = folha(nome, [s.ficha.pericias.length ? h("div", { class: "chips" }, s.ficha.pericias.map((p) => bt(`${p.nome} ${f.pericias[p.id]}`, () => { d.fechar(); com(f.pericias[p.id], p.nome); }, { class: "chip" }))) : null, campo("Valor da perícia ou de outro bônus", n)].filter(Boolean), [{ t: "Só o atributo", f: () => com(0) }, { t: "Somar e rolar", c: "forte", f: () => com(Number(n.value) || 0) }]);
+    if (tipo === "pericia") { const d = folha(`${nome} com qual atributo?`, h("div", { class: "chips" }, dele("atributos").map((a) => bt(`${a.nome} ${f.atributos[a.id]}`, () => { d.fechar(); com(Number(f.atributos[a.id]) || 0, a.nome); }, { class: "chip" })))); return; }
+    const n = numero(0), d = folha(nome, [dele("pericias").length ? h("div", { class: "chips" }, dele("pericias").map((p) => bt(`${p.nome} ${f.pericias[p.id]}`, () => { d.fechar(); com(Number(f.pericias[p.id]) || 0, p.nome); }, { class: "chip" }))) : null, campo("Valor da perícia ou de outro bônus", n)].filter(Boolean), [{ t: "Só o atributo", f: () => com(0) }, { t: "Somar e rolar", c: "forte", f: () => com(Number(n.value) || 0) }]);
   }
   function abrirDados(op = {}) {
     const D = ui.dados, s = sis(), fid = op.fid || (!S.mestre && minhas()[0] ? minhas()[0].id : null);
@@ -534,25 +543,31 @@
   }
 
   // ---------- fichas e inventário ----------
-  parte("ficha", "pFicha", () => JSON.stringify([ui.fid, ui.parteFicha, ui.busca, V().fichas, V().mesa.jogadores.map((j) => [j.id, j.nome, j.cor]), V().mapa.pecas.map((p) => p.fid), V().turnos.ativo, V().mesa.sistemaId]), () => {
+  parte("ficha", "pFicha", () => JSON.stringify([ui.fid, ui.parteFicha, V().fichas, V().mesa.jogadores.map((j) => [j.id, j.nome, j.cor]), V().mapa.pecas.map((p) => p.fid), V().turnos.ativo, V().mesa.sistemaId]), () => {
     const fs = minhas(); let f = ui.fid && V().fichas[ui.fid]; if (f && f.publica) f = null;
     if (!f && !S.mestre && fs.length) { f = fs[0]; ui.fid = f.id; }
     if (!f) return listaFichas(fs);
     return umaFicha(f, fs);
   });
+  const semAcento = (t) => String(t).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
   const limpaNum = (e) => String(e.target.value).trim().replace(",", ".").replace(/^\+/, "");
   const criador = Criador({ h, bt, btIco, campo, numero, folha, recado, limpaNum, confirmar });
   const criarFicha = () => criador.novo({
-    sid: sis().id, mesa: V().mesa.codigo || V().mesa.nome, mestre: S.mestre, cor: corDe(S.quem),
+    sid: sis().id, mesa: V().mesa.codigo || V().mesa.nome, mestre: S.mestre, cor: corDe(S.quem), classes: V().mesa.classes,
     // A ficha pode nascer depois do prazo de resposta: quem termina a criação é o aviso de ficha nova, não a resposta do pedido.
     criar: (dados, o) => { const c = ui.criando = { pedido: dados.pedido, ...o }; return S.pedir({ a: "ficha.nova", ...dados }).catch((x) => { falhou(x); if (!/contato|respondeu/.test(x.message) && ui.criando === c) ui.criando = null; }); },
     sorteio: (f) => { ui.aoSortear = f; }, pedirSorteio: () => pedir({ a: "atributos.sortear" }),
+    estudo: (f) => { ui.aoEstudar = f; }, pedirEstudo: (valor, idade) => pedir({ a: "educacao.melhorar", valor, idade }),
   });
-  const mudarVisual = (f) => criador.visual({ titulo: f.boneco ? "Mudar visual" : "Montar miniatura", sid: f.sistemaId, boneco: f.boneco, cor: corDe(f.dono), aoSalvar: (b) => pedir({ a: "ficha.campo", fid: f.id, campo: ["boneco"], valor: b }) });
+  const bestiario = Bestiario({
+    h, bt, btIco, ico, campo, numero, folha, recado, pedir, confirmar, limpaNum, foto, V, sis, ui, mestre: () => S.mestre, criador: () => criador, centro: () => mapa.centroLivre(),
+    rolarDaFicha, abrirDados, ligarSom: () => Som.ligar(),
+  });
+  const mudarVisual = (f) => criador.visual({ titulo: f.boneco ? "Mudar visual" : "Montar miniatura", sid: f.sistemaId, boneco: f.boneco, cor: corDe(f.dono), criaturas: S.mestre, aoSalvar: (b) => pedir({ a: "ficha.campo", fid: f.id, campo: ["boneco"], valor: b }) });
   function listaFichas(fs) {
-    if (!S.mestre) return h("div", { class: "vazio-ficha" }, h("h2", {}, "Quem você vai ser?"), h("p", {}, "Crie seu personagem para ter ficha, inventário e uma peça no mapa."), bt("Criar personagem", criarFicha, { class: "forte" }));
+    if (!S.mestre) return h("div", { class: "vazio-ficha" }, h("h2", {}, "Quem você vai ser?"), h("p", {}, "Crie seu personagem para ter ficha, inventário e uma peça no mapa."), bt("Criar personagem", criarFicha, { class: "forte" }), bt("Ler as regras do jogo", bestiario.regras));
     const g = (t, l) => (l.length ? [h("h3", {}, t), h("div", { class: "lista" }, l.map((f) => h("button", { type: "button", class: "item-ficha", onclick: () => { ui.fid = f.id; ui.parteFicha = "ficha"; pintar("ficha"); $("pFicha").scrollTop = 0; } }, foto(f.nome, corDe(f.dono), f), h("span", {}, h("b", {}, f.nome), h("small", {}, f.dono === "mestre" ? f.resumo || "Personagem do mestre" : `${nomeDe(f.dono)}${f.resumo ? " · " + f.resumo : ""}`)), barraDe(f) ? h("em", {}, `${barraDe(f).v}/${barraDe(f).max}`) : null)))] : []);
-    return [h("div", { class: "painel-topo" }, h("h2", {}, "Fichas"), bt("Nova ficha", criarFicha, { class: "forte", i: "mais" })), fs.length ? null : h("p", { class: "nota" }, "Aqui ficam as fichas dos jogadores e dos seus monstros e personagens. As suas só você vê."), g("Jogadores", fs.filter((f) => f.dono !== "mestre")), g("Do mestre", fs.filter((f) => f.dono === "mestre"))];
+    return [h("div", { class: "painel-topo" }, h("h2", {}, "Fichas"), bt("Nova ficha", criarFicha, { class: "forte", i: "mais" })), h("div", { class: "botoes acervo" }, bt("Monstros", bestiario.monstros), bt(Acervo.classes(sis().id).length ? "Ocupações" : "Classes", bestiario.classes), bt("Regras", bestiario.regras)), fs.length ? null : h("p", { class: "nota" }, "Aqui ficam as fichas dos jogadores e dos seus monstros e personagens. As suas só você vê."), g("Jogadores", fs.filter((f) => f.dono !== "mestre")), g("Do mestre", fs.filter((f) => f.dono === "mestre"))];
   }
   const editar = (f, campo, valor) => gravar(f.id + campo.join(), { a: "ficha.campo", fid: f.id, campo, valor });
   function umaFicha(f, fs) {
@@ -560,7 +575,7 @@
     const topo = h("div", { class: "ficha-topo" },
       S.mestre ? btIco("volta", "Todas as fichas", () => { ui.fid = null; pintar("ficha"); }) : fs.length > 1 ? null : null,
       h("button", { type: "button", class: "retrato", "aria-label": f.boneco ? "Mudar visual" : "Montar miniatura", onclick: () => mudarVisual(V().fichas[f.id] || f) }, foto(f.nome, corDe(f.dono), f, "grande")),
-      h("div", { class: "ficha-nome" }, h("input", { class: "nome", "aria-label": "Nome", maxlength: 40, value: f.nome, onchange: (e) => editar(f, ["nome"], e.target.value) }), h("input", { "aria-label": "Resumo", maxlength: 120, placeholder: "Classe, raça, nível…", value: f.resumo, onchange: (e) => editar(f, ["resumo"], e.target.value) })));
+      h("div", { class: "ficha-nome" }, h("input", { class: "nome" + (f.nome.length > 15 ? " comprido" : ""), "aria-label": "Nome", maxlength: 40, value: f.nome, onchange: (e) => editar(f, ["nome"], e.target.value) }), h("input", { "aria-label": "Resumo", maxlength: 120, placeholder: "Classe, raça, nível…", value: f.resumo, onchange: (e) => editar(f, ["resumo"], e.target.value) })));
     const visual = h("div", { class: "botoes ficha-visual" }, bt(f.boneco ? "Mudar visual" : "Montar miniatura", () => mudarVisual(V().fichas[f.id] || f), { i: "editar" }),
       h("label", { class: "botao" }, ico("foto"), f.retrato ? "Trocar foto" : "Usar foto", h("input", { type: "file", accept: "image/*", onchange: async (e) => { const a = e.target.files[0]; if (!a) return; try { recado("Enviando o retrato…"); const r = await S.enviarArquivo(await preparar(a, 512)); editar(f, ["retrato"], r.id); } catch (x) { falhou(x); } } })),
       f.retrato ? bt("Tirar foto", () => editar(f, ["retrato"], null)) : null);
@@ -569,22 +584,35 @@
     const corpo = ui.parteFicha === "inventario" ? inventario(f) : ui.parteFicha === "notas" ? [campo("Notas do personagem", h("textarea", { class: "notas", rows: 14, maxlength: 20000, value: f.notas, placeholder: "História, aliados, magias, pistas…", oninput: (e) => { clearTimeout(ui.tNotas); const t = e.target; ui.tNotas = setTimeout(() => editar(f, ["notas"], t.value), 1500); }, onchange: (e) => editar(f, ["notas"], e.target.value) }))] : fichaCorpo(f, s);
     const pe = h("div", { class: "botoes ficha-pe" }, noMapa ? null : bt("Pôr no mapa", () => { const c = mapa.centroLivre(); (S.mestre ? pedir({ a: "peca.nova", fid: f.id, nome: f.nome, ...c, oculta: f.dono === "mestre" }) : pedir({ a: "peca.minha", fid: f.id, ...c })).then((ok) => { if (ok) { recado(S.mestre && f.dono === "mestre" ? "No mapa, ainda escondido dos jogadores." : "Peça colocada no mapa."); aba("mesa"); } }); }, { i: "mesa" }),
       V().turnos.ativo && !V().turnos.ordem.some((o) => o.fid === f.id) ? bt("Rolar iniciativa", () => iniciativa(f), { i: "d20" }) : null,
+      !f.criatura && Acervo.derivados(f.sistemaId, f.atributos) ? bt("Recalcular pelos atributos", () => confirmar("Recalcular a ficha", "Vida, magia, movimento, dano extra e corpo voltam a sair dos atributos e da idade.", "Recalcular", () => pedir({ a: "ficha.derivar", fid: f.id }))) : null, S.mestre ? null : bt("Regras do jogo", bestiario.regras),
       S.mestre ? bt("Entregar a um jogador", () => { const q = h("select", {}, h("option", { value: "mestre" }, "Fica com o mestre"), V().mesa.jogadores.map((j) => h("option", { value: j.id, selected: f.dono === j.id }, j.nome))); folha("De quem é esta ficha", campo("Dono", q), [{ t: "Salvar", c: "forte", f: () => pedir({ a: "ficha.dono", fid: f.id, dono: q.value }) }]); }) : null,
       S.mestre ? bt("Duplicar", () => pedir({ a: "ficha.copiar", fid: f.id }).then((ok) => ok && recado("Cópia criada nas fichas do mestre."))) : null,
       bt("Apagar ficha", () => confirmar("Apagar ficha", `Apagar ${f.nome} com inventário e notas? Não dá para desfazer.`, "Apagar", () => { ui.fid = null; return pedir({ a: "ficha.apagar", fid: f.id }); }), { class: "perigo", i: "lixo" }));
     return [troca, topo, visual, partesF, h("div", { class: "ficha-corpo" }, corpo), pe];
   }
   function fichaCorpo(f, s) {
-    const m = s.ficha, out = [];
-    const barras = m.recursos.filter((r) => r.tipo === "barra"), demais = m.recursos.filter((r) => r.tipo !== "barra");
+    // A ficha de monstro mostra só o que ele tem; a de personagem, tudo o que o jogo pede.
+    const c = !!f.criatura, m = s.ficha, dele = (parte) => (c ? m[parte].filter((x) => Object.prototype.hasOwnProperty.call(f[parte], x.id)) : m[parte]), recs = dele("recursos"), atrs = dele("atributos"), pers = dele("pericias"), out = [];
+    const barras = recs.filter((r) => r.tipo === "barra"), demais = recs.filter((r) => r.tipo !== "barra");
     if (barras.length) out.push(h("div", { class: "recursos" }, barras.map((r) => recurso(f, r))));
-    if (m.atributos.length) out.push(h("h3", {}, "Atributos"), h("div", { class: "atributos" }, m.atributos.map((a) => { const conv = Sistemas.modificador(f.sistemaId, 14, a.id) !== 14, md = h("button", { type: "button", class: "mod", "aria-label": `Rolar ${a.nome}`, onclick: () => rolarDaFicha(V().fichas[f.id], "atributo", a.id, a.nome) }); const pm = (v) => { const x = Sistemas.modificador(f.sistemaId, v, a.id); md.replaceChildren(conv ? (x >= 0 ? "+" + x : String(x)) : ico("d20")); }; pm(f.atributos[a.id]); return h("div", { class: "atributo" }, h("span", {}, a.nome), numero(f.atributos[a.id], { "aria-label": a.nome, oninput: (e) => pm(Number(limpaNum(e)) || 0), onchange: (e) => editar(f, ["atributos", a.id], limpaNum(e)) }), md); })));
+    if (atrs.length) out.push(h("h3", {}, "Atributos"), h("div", { class: "atributos" }, atrs.map((a) => { const conv = Sistemas.modificador(f.sistemaId, 14, a.id) !== 14, md = h("button", { type: "button", class: "mod", "aria-label": `Rolar ${a.nome}`, onclick: () => rolarDaFicha(V().fichas[f.id], "atributo", a.id, a.nome) }); const pm = (v) => { const x = Sistemas.modificador(f.sistemaId, v, a.id); md.replaceChildren(conv ? (x >= 0 ? "+" + x : String(x)) : ico("d20")); }; pm(f.atributos[a.id]); return h("div", { class: "atributo" }, h("span", {}, a.nome), numero(f.atributos[a.id], { "aria-label": a.nome, oninput: (e) => pm(Number(limpaNum(e)) || 0), onchange: (e) => editar(f, ["atributos", a.id], limpaNum(e)) }), md); })));
     if (demais.length) out.push(h("h3", {}, "Recursos"), h("div", { class: "recursos" }, demais.map((r) => recurso(f, r))));
-    if (m.pericias.length) out.push(h("h3", {}, "Perícias"), h("div", { class: "pericias" }, m.pericias.map((p) => h("div", { class: "pericia" }, h("button", { type: "button", onclick: () => rolarDaFicha(V().fichas[f.id], "pericia", p.id, p.nome) }, ico("d20"), p.nome), numero(f.pericias[p.id], { "aria-label": p.nome, onchange: (e) => editar(f, ["pericias", p.id], limpaNum(e)) })))));
+    out.push(bestiario.sanidade(f), ...bestiario.ataques(f));
+    if (m.pericias.length) out.push(...pericias(f, m.pericias, pers));
     out.push(h("h3", {}, "Condições"), h("div", { class: "chips" }, f.condicoes.map((c) => h("button", { type: "button", class: "chip tem", "aria-label": `Tirar ${c}`, onclick: () => editar(f, ["condicoes"], f.condicoes.filter((x) => x !== c)) }, c, ico("fechar"))), bt("Acrescentar", () => { const o = h("input", { maxlength: 40, placeholder: "Outra condição" }); const lista = (s.condicoes || []).filter((c) => !f.condicoes.includes(c)); const d = folha("Condições", [h("div", { class: "chips" }, lista.map((c) => bt(c, () => { d.fechar(); editar(f, ["condicoes"], [...f.condicoes, c]); }, { class: "chip" }))), campo("Outra", o)], [{ t: "Acrescentar", c: "forte", f: () => o.value.trim() ? editar(f, ["condicoes"], [...f.condicoes, o.value]) : true }]); }, { class: "chip", i: "mais" })));
-    if (m.outros.length) out.push(h("h3", {}, "Detalhes"), h("div", { class: "outros" }, m.outros.map((o) => campo(o.nome, o.tipo === "numero" ? numero(f.outros[o.id], { onchange: (e) => editar(f, ["outros", o.id], e.target.value) }) : h("textarea", { rows: 1, maxlength: 2000, value: f.outros[o.id], onfocus: (e) => { e.target.style.height = Math.max(46, e.target.scrollHeight) + "px"; }, onchange: (e) => editar(f, ["outros", o.id], e.target.value) }), { class: o.tipo === "numero" ? "curto" : "" }))));
-    out.push(h("h3", {}, "Seus campos"), f.extras.map((x) => h("div", { class: "extra" }, h("input", { "aria-label": "Nome do campo", maxlength: 60, value: x.nome, onchange: (e) => pedir({ a: "extra.por", fid: f.id, id: x.id, nome: e.target.value, valor: x.valor }) }), h("input", { "aria-label": x.nome, maxlength: 500, value: x.valor, onchange: (e) => pedir({ a: "extra.por", fid: f.id, id: x.id, nome: x.nome, valor: e.target.value }) }), btIco("lixo", `Apagar ${x.nome}`, () => pedir({ a: "extra.tirar", fid: f.id, id: x.id })))), bt("Novo campo", () => pedir({ a: "extra.por", fid: f.id, nome: "Novo campo", valor: "" }), { i: "mais" }));
+    const outros = dele("outros"); if (outros.length) out.push(h("h3", {}, "Detalhes"), h("div", { class: "outros" }, outros.map((o) => campo(o.nome, o.tipo === "numero" ? numero(f.outros[o.id], { onchange: (e) => editar(f, ["outros", o.id], e.target.value) }) : h("textarea", { rows: 1, maxlength: 2000, value: f.outros[o.id], onfocus: (e) => { e.target.style.height = Math.max(46, e.target.scrollHeight) + "px"; }, onchange: (e) => editar(f, ["outros", o.id], e.target.value) }), { class: o.tipo === "numero" || CURTOS.includes(o.id) ? "curto" : "" }))));
+    out.push(h("h3", {}, c ? "Poderes e detalhes" : "Seus campos"), f.extras.map((x) => h("div", { class: "extra" + (x.valor.length > 40 ? " longo" : "") }, h("input", { "aria-label": "Nome do campo", maxlength: 60, value: x.nome, onchange: (e) => pedir({ a: "extra.por", fid: f.id, id: x.id, nome: e.target.value, valor: x.valor }) }), x.valor.length > 40 ? h("textarea", { rows: Math.min(6, Math.ceil(x.valor.length / 38)), "aria-label": x.nome, maxlength: 600, value: x.valor, onchange: (e) => pedir({ a: "extra.por", fid: f.id, id: x.id, nome: x.nome, valor: e.target.value }) }) : h("input", { "aria-label": x.nome, maxlength: 600, value: x.valor, onchange: (e) => pedir({ a: "extra.por", fid: f.id, id: x.id, nome: x.nome, valor: e.target.value }) }), btIco("lixo", `Apagar ${x.nome}`, () => pedir({ a: "extra.tirar", fid: f.id, id: x.id })))), bt("Novo campo", () => pedir({ a: "extra.por", fid: f.id, nome: "Novo campo", valor: "" }), { i: "mais" }));
     return out;
+  }
+  const CURTOS = ["mov", "dano_extra", "corpo"]; // textos de poucas letras cabem lado a lado
+  // Lista curta aparece inteira. Na longa vêm primeiro as que a pessoa treinou, e o resto fica recolhido com busca.
+  function pericias(f, todas, dele) {
+    const linha = (p) => h("div", { class: "pericia", dados: { nome: semAcento(p.nome) } }, h("button", { type: "button", onclick: () => rolarDaFicha(V().fichas[f.id], "pericia", p.id, p.nome) }, ico("d20"), p.nome), numero(f.pericias[p.id], { "aria-label": p.nome, onchange: (e) => editar(f, ["pericias", p.id], limpaNum(e)) }), f.criatura ? btIco("fechar", `Tirar ${p.nome}`, () => editar(f, ["pericias", p.id], null)) : null), lista = (l) => h("div", { class: "pericias" }, l.map(linha));
+    if (f.criatura) { const livres = todas.filter((p) => !dele.includes(p)); return [h("h3", {}, "Perícias"), dele.length ? lista(dele) : null, livres.length ? h("select", { class: "mais-pericia", "aria-label": "Acrescentar perícia", onchange: (e) => { const k = e.target.value; e.target.blur(); if (k) editar(f, ["pericias", k], f.sistemaId === "coc7e" ? 40 : 1); } }, h("option", { value: "" }, "Acrescentar perícia…"), livres.map((p) => h("option", { value: p.id }, p.nome))) : null]; }
+    if (todas.length <= 24) return [h("h3", {}, "Perícias"), lista(todas)];
+    const treinada = (p) => Number(f.pericias[p.id]) > (p.padrao || 0), boas = todas.filter(treinada).sort((a, b) => f.pericias[b.id] - f.pericias[a.id]), resto = todas.filter((p) => !treinada(p));
+    const corpo = lista(resto), filtrar = (t) => { const q = semAcento(t.trim()); for (const e of corpo.children) e.hidden = !!q && !e.dataset.nome.includes(q); }, busca = h("input", { type: "search", placeholder: "Procurar perícia", "aria-label": "Procurar perícia", autocomplete: "off", value: ui.busca, oninput: (e) => { ui.busca = e.target.value; filtrar(ui.busca); } }); filtrar(ui.busca);
+    return [h("h3", {}, "Perícias"), boas.length ? lista(boas) : null, h("details", { class: "mais-pericias", open: !!ui.maisPericias, ontoggle: (e) => { ui.maisPericias = e.target.open; } }, h("summary", {}, `Mais ${resto.length} perícias`), busca, corpo)];
   }
   function recurso(f, r) {
     const v = f.recursos[r.id]; if (!v) return null;
@@ -642,7 +670,7 @@
   parte("mestre", "pMestre", () => S.mestre ? JSON.stringify([V().mesa, V().mapa.fundo, V().mapa.imagem, V().mapa.cols, V().mapa.lins, V().mapa.grade, V().mapa.nevoa, V().mapa.medida, V().relogios, V().turnos.ativo, V().notas, V().cena, S.situacao(), S.selo]) : "", () => {
     if (!S.mestre) return [];
     const v = V(), m = v.mapa, s = sis(), medida = (k, r) => campo(r, numero(m[k], { onchange: (e) => pedir({ a: "mapa.config", [k]: limpaNum(e) }) }));
-    const peca = () => { const n = h("input", { maxlength: 40, placeholder: "Ex.: Baú, Goblin 1" }), c = h("input", { type: "color", value: "#4a4f57" }), o = h("input", { type: "checkbox", checked: true }), q = numero(1); folha("Nova peça", [campo("Nome", n), h("div", { class: "dupla" }, campo("Quantas", q), campo("Cor", c)), h("label", { class: "marca" }, o, "Começa escondida dos jogadores"), h("p", { class: "nota" }, "Para um inimigo com vida e atributos, crie uma ficha e toque em Pôr no mapa.")], [{ t: "Pôr no mapa", c: "forte", f: async () => { const t = Math.max(1, Math.min(20, Number(q.value) || 1)); for (let i = 0; i < t; i++) if (!(await pedir({ a: "peca.nova", nome: (n.value.trim() || "Peça") + (t > 1 ? ` ${i + 1}` : ""), cor: c.value, oculta: o.checked, ...mapa.centroLivre() }))) return false; aba("mesa"); } }]); };
+    const peca = () => { const n = h("input", { maxlength: 40, placeholder: "Ex.: Baú, Goblin 1" }), c = h("input", { type: "color", value: "#4a4f57" }), o = h("input", { type: "checkbox", checked: true }), q = numero(1); folha("Nova peça", [campo("Nome", n), h("div", { class: "dupla" }, campo("Quantas", q), campo("Cor", c)), h("label", { class: "marca" }, o, "Começa escondida dos jogadores"), h("p", { class: "nota" }, "Para um inimigo com vida e ataques, use Monstros.")], [{ t: "Pôr no mapa", c: "forte", f: async () => { const t = Math.max(1, Math.min(20, Number(q.value) || 1)); for (let i = 0; i < t; i++) if (!(await pedir({ a: "peca.nova", nome: (n.value.trim() || "Peça") + (t > 1 ? ` ${i + 1}` : ""), cor: c.value, oculta: o.checked, ...mapa.centroLivre() }))) return false; aba("mesa"); } }]); };
     // A primeira imagem encolhe a mesa quadrada para o formato dela, senão as pontas ficariam cortadas.
     const proporcao = (l) => { if (!l || Math.max(m.cols, m.lins) !== LADO) return {}; const k = LADO / Math.max(...l); return { cols: Math.max(5, Math.round(l[0] * k)), lins: Math.max(5, Math.round(l[1] * k)), centro: true }; };
     const imagem = (rot, f, lado) => h("label", { class: "botao" }, ico("clipe"), rot, h("input", { type: "file", accept: "image/*", onchange: async (e) => { const a = e.target.files[0]; if (!a) return; e.target.value = ""; try { recado("Preparando a imagem…"); const { lados, ...pronta } = await preparar(a, lado), r = await S.enviarArquivo(pronta); await f(r.id, lados); } catch (x) { falhou(x); } } }));
@@ -651,7 +679,7 @@
       h("div", { class: "convite" }, h("div", {}, h("span", {}, "Código da mesa"), h("b", {}, `${S.mesa.e.codigo.slice(0, 4)} ${S.mesa.e.codigo.slice(4)}`)), bt("Convidar", convite, { class: "forte" })),
       h("h3", {}, "Combate"), v.turnos.ativo ? h("div", { class: "botoes" }, bt("Pôr alguém na ordem", () => { const n = h("input", { maxlength: 40 }), i = numero(10), o = h("input", { type: "checkbox" }); folha("Pôr na ordem", [campo("Nome", n), porGrupos() ? null : campo("Iniciativa", i), h("label", { class: "marca" }, o, "Escondido dos jogadores")], [{ t: "Pôr na ordem", c: "forte", f: () => pedir({ a: "turno.por", nome: n.value, valor: i.value, oculta: o.checked }) }]); }), bt("Encerrar combate", () => confirmar("Encerrar combate", "A ordem de turnos será apagada.", "Encerrar", () => pedir({ a: "turno.encerrar" })), { class: "perigo" })) : h("div", { class: "botoes" }, bt("Começar combate", () => { pedir({ a: "turno.abrir" }); aba("mesa"); }, { class: "forte" })), s.iniciativa && s.iniciativa.nota ? h("p", { class: "nota" }, s.iniciativa.nota) : null,
       h("h3", {}, "Mapa"), h("div", { class: "fundos" }, FUNDOS.map((f) => bt(NOME_FUNDO[f], () => pedir({ a: "mapa.config", fundo: f, imagem: null, ...(m.imagem ? { cols: Math.max(LADO, m.cols), lins: Math.max(LADO, m.lins), centro: true } : {}) }), { class: "fundo f-" + f + (!m.imagem && m.fundo === f ? " ativa" : "") }))),
-      h("div", { class: "botoes" }, imagem(m.imagem ? "Trocar a imagem do mapa" : "Usar uma imagem de mapa", (id, lados) => pedir({ a: "mapa.config", imagem: id, ...proporcao(lados) }), 2400), bt("Nova peça", peca, { i: "mais" })),
+      h("div", { class: "botoes" }, imagem(m.imagem ? "Trocar a imagem do mapa" : "Usar uma imagem de mapa", (id, lados) => pedir({ a: "mapa.config", imagem: id, ...proporcao(lados) }), 2400), bt("Nova peça", peca, { i: "mais" }), bt("Monstros", bestiario.monstros, { i: "mais" })),
       h("div", { class: "tripla" }, medida("cols", "Colunas"), medida("lins", "Linhas"), campo("Casa vale", h("input", { maxlength: 20, value: m.medida, onchange: (e) => pedir({ a: "mapa.config", medida: e.target.value }) }))),
       h("label", { class: "marca" }, h("input", { type: "checkbox", checked: m.grade, onchange: (e) => pedir({ a: "mapa.config", grade: e.target.checked }) }), "Mostrar o quadriculado"),
       h("label", { class: "marca" }, h("input", { type: "checkbox", checked: m.nevoa, onchange: (e) => pedir({ a: "mapa.config", nevoa: e.target.checked }) }), "Névoa: jogadores só veem o que você revelar"),
@@ -660,6 +688,7 @@
       h("h3", {}, "Relógios"), h("p", { class: "nota" }, "Para marcar um perigo chegando ou um objetivo avançando. Toque no relógio da mesa para encher uma fatia."), v.relogios.map((r) => h("div", { class: "linha-relogio" }, pizza(r), h("b", {}, r.nome), btIco("menos", `Esvaziar ${r.nome}`, () => pedir({ a: "relogio.por", id: r.id, cheias: Math.max(0, r.cheias - 1) })), btIco("mais", `Encher ${r.nome}`, () => pedir({ a: "relogio.por", id: r.id, cheias: Math.min(r.fatias, r.cheias + 1) })), btIco("lixo", `Apagar ${r.nome}`, () => pedir({ a: "relogio.tirar", id: r.id })))), h("div", { class: "botoes" }, bt("Novo relógio", () => { const n = h("input", { maxlength: 60, placeholder: "Ex.: Guardas chegando" }), q = h("select", {}, [4, 6, 8, 10, 12].map((x) => h("option", { value: x, selected: x === 6 }, `${x} fatias`))), o = h("input", { type: "checkbox" }); folha("Novo relógio", [campo("Nome", n), campo("Tamanho", q), h("label", { class: "marca" }, o, "Só o mestre vê")], [{ t: "Criar", c: "forte", f: () => pedir({ a: "relogio.por", nome: n.value, fatias: q.value, oculto: o.checked }) }]); }, { i: "mais" })),
       h("h3", {}, "Notas secretas"), h("textarea", { class: "notas", rows: 7, maxlength: 50000, "aria-label": "Notas secretas", placeholder: "Roteiro, segredos, nomes. Só você vê.", value: v.notas || "", oninput: (e) => { clearTimeout(ui.tNotas); const t = e.target; ui.tNotas = setTimeout(() => pedir({ a: "mesa.config", notas: t.value }), 800); }, onchange: (e) => { clearTimeout(ui.tNotas); pedir({ a: "mesa.config", notas: e.target.value }); } }),
       h("h3", {}, "A mesa"), campo("Nome da mesa", h("input", { maxlength: 60, value: v.mesa.nome, onchange: (e) => pedir({ a: "mesa.config", nome: e.target.value }) })), campo("Sistema de RPG", nsis),
+      h("div", { class: "botoes" }, bt(Acervo.classes(s.id).length ? "Ocupações desta mesa" : "Classes desta mesa", bestiario.classes), bt("Regras do jogo", bestiario.regras), sis().id === "coc7e" ? bt("Novo dia de jogo", () => confirmar("Novo dia de jogo", "A soma da Sanidade perdida no dia volta a zero para todos.", "Começar", () => pedir({ a: "dia.novo" }))) : null),
       h("details", {}, h("summary", {}, `Resumo de ${s.nome}`), s.turnos ? h("p", {}, s.turnos) : null, h("ul", {}, s.rolagens.map((r) => h("li", {}, h("b", {}, r.nome + ": "), r.leitura || r.formula))), s.observacoes ? h("p", { class: "nota" }, s.observacoes) : null, s.fonte ? h("p", {}, h("a", { href: s.fonte, target: "_blank", rel: "noopener noreferrer" }, "Fonte consultada")) : null),
       h("label", { class: "marca" }, h("input", { type: "checkbox", checked: v.mesa.trancada, onchange: (e) => pedir({ a: "mesa.config", trancada: e.target.checked }) }), "Trancar: ninguém novo entra"),
       h("p", { class: "nota" }, "A mesa mora só neste aparelho. Baixe uma cópia depois de cada sessão: o navegador pode apagar dados de sites que passam semanas sem uso."),

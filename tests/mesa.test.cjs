@@ -152,7 +152,7 @@ const Boneco = require("../js/boneco.js");
 t("personagem nasce com visual, atributos e itens, e nada fora do catálogo entra", () => {
   const m = nova(), veneno = JSON.parse('{"classe":"__proto__","especie":"constructor","arma":"<img src=x>","roupa":["placas"],"pele":"red;x","cor1":"#ABCDEF","lixo":{"a":1},"cabelo":7}');
   const fid = m.aplicar("a", { a: "ficha.nova", nome: "Lira", boneco: { ...Boneco.padrao("mago"), especie: "elfo" }, resumo: "Elfa, Maga", atributos: { int: 99, for: "8", inventado: 5, des: "x" }, outros: { classe: "Mago", ca: "30", outro: "x" }, itens: ["Cajado", " ", 5, { a: 1 }] })[0].fid, f = m.e.fichas[fid];
-  assert.deepEqual([f.boneco.classe, f.boneco.especie, f.resumo, f.atributos.int, f.atributos.for, f.atributos.des, f.outros.classe, f.outros.ca], ["mago", "elfo", "Elfa, Maga", 30, 8, 10, "Mago", ""]);
+  assert.deepEqual([f.boneco.classe, f.boneco.especie, f.resumo, f.atributos.int, f.atributos.for, f.atributos.des, f.outros.classe, f.outros.ca], ["mago", "elfo", "Elfa, Maga", 30, 8, 10, "Mago", "30"]);
   assert(!("inventado" in f.atributos) && !("outro" in f.outros)); assert.equal(f.inventario[0].nome, "Cajado"); assert(f.inventario[0].equipado);
   m.aplicar("a", { a: "ficha.campo", fid, campo: ["boneco"], valor: veneno }); const b = m.e.fichas[fid].boneco;
   assert.deepEqual(Object.keys(b).sort(), Object.keys(Boneco.padrao("guerreiro")).sort()); assert.deepEqual([b.classe, b.especie, b.arma, b.cor1], ["guerreiro", "humano", "espada", "#abcdef"]); assert.match(b.pele, /^#[0-9a-f]{6}$/);

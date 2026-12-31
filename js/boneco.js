@@ -1,6 +1,7 @@
 /* Miniaturas dos personagens: catálogo de peças por classe, limpeza do que chega pela rede e desenho em canvas. */
 (function (raiz) {
   "use strict";
+  const { FIGURAS } = raiz.Criaturas || require("./criaturas.js");
   const lista = (t) => Object.fromEntries(t.split(";").map((x) => x.split("|")));
   // ---------- catálogo ----------
   const PECAS = {
@@ -90,6 +91,7 @@
   // Só entra na mesa o que existe no catálogo. Qualquer outra coisa vira o padrão da classe.
   function limpar(b) {
     if (!b || typeof b !== "object") return null;
+    if (typeof b.criatura === "string" && Object.prototype.hasOwnProperty.call(FIGURAS, b.criatura)) { const f = { criatura: b.criatura }; ["cor1", "cor2"].forEach((k, i) => { f[k] = typeof b[k] === "string" && /^#[0-9a-f]{6}$/i.test(b[k]) ? b[k].toLowerCase() : FIGURAS[b.criatura].cores[i]; }); return f; }
     const p = padrao(typeof b.classe === "string" ? b.classe : "guerreiro"), r = { classe: p.classe };
     for (const k of Object.keys(PECAS)) r[k] = typeof b[k] === "string" && Object.prototype.hasOwnProperty.call(PECAS[k], b[k]) ? b[k] : p[k];
     for (const k of ["pele", "corCabelo", "cor1", "cor2"]) r[k] = typeof b[k] === "string" && /^#[0-9a-f]{6}$/i.test(b[k]) ? b[k].toLowerCase() : p[k];
@@ -131,7 +133,7 @@
     const dois = (f) => { f(); x.save(); x.translate(120, 0); x.scale(-1, 1); esp = -1; f(); esp = 1; x.restore(); };
     const brilho = (cx, cy, r, cor, k = 0.75) => { const g = x.createRadialGradient(cx, cy, 0, cx, cy, r); g.addColorStop(0, cor + Math.round(k * 255).toString(16).padStart(2, "0")); g.addColorStop(1, cor + "00"); x.fillStyle = g; x.fillRect(cx - r, cy - r, 2 * r, 2 * r); };
     const { cor1, cor2, pele } = b, D1 = escuro(cor1, 0.3), esq = b.especie === "esqueleto", aut = b.especie === "automato", tom = esq ? OSSO : aut ? "#a9b3bc" : pele;
-    const larg = { medio: 1, esguio: 0.88, curvo: 0.96, forte: 1.16, largo: 1.24 }[b.corpo] * (b.especie === "anao" ? 1.12 : 1), cint = { medio: 14.5, esguio: 13.5, curvo: 11, forte: 14, largo: 18 }[b.corpo];
+    const larg = ({ medio: 1, esguio: 0.88, curvo: 0.96, forte: 1.16, largo: 1.24 }[b.corpo] || 1) * (b.especie === "anao" ? 1.12 : 1), cint = { medio: 14.5, esguio: 13.5, curvo: 11, forte: 14, largo: 18 }[b.corpo];
     const alt = { anao: 0.86, pequenino: 0.78, orc: 1.05, elfo: 1.02, draconico: 1.04 }[b.especie] || 1;
     const robe = b.roupa === "manto";
 
@@ -139,6 +141,10 @@
     if (op.base) {
       x.save(); x.fillStyle = "rgba(0,0,0,.3)"; x.beginPath(); x.ellipse(64, 158, 45, 13, 0, 0, 7); x.fill();
       const lado = new Path2D("M18 148 L18 154 A42 13 0 0 0 102 154 L102 148Z"); p(lado, "#2a2320", { s: 0 }); oval(60, 148, 42, 13, op.base, { s: 0 }); x.save(); x.globalAlpha = 0.32; x.fillStyle = "#1a1210"; x.beginPath(); x.ellipse(60, 148.5, 34, 9.5, 0, 0, 7); x.fill(); x.restore(); x.restore();
+    }
+    if (b.criatura) {
+      const olho = (cx, cy, raio, cor, fundo, pupila) => { bola(cx, cy, raio, cor, { s: 0, l: 1.8 }); if (pupila) { x.fillStyle = LINHA; x.beginPath(); x.arc(cx, cy, pupila, 0, 7); x.fill(); x.fillStyle = "#fff"; x.beginPath(); x.arc(cx - pupila * 0.4, cy - pupila * 0.45, pupila * 0.34, 0, 7); x.fill(); } };
+      x.save(); FIGURAS[b.criatura].d({ x, p, l, tubo, bola, oval, dois, brilho, olho, c1: cor1, c2: cor2, E: (k) => escuro(cor1, k), C: (k) => claro(cor1, k), LINHA, OSSO }); x.restore(); return;
     }
     x.save(); x.translate(60, 150); x.scale(alt, alt); x.translate(-60, -150);
 
@@ -310,15 +316,17 @@
 
   // ---------- imagens prontas ----------
   const QUADROS = { inteiro: [-14, -16, 148, 184], rosto: [24, 12, 72, 72], cabeca: [10, -14, 100, 100], corpo: [8, 62, 104, 92] };
+  // Criatura não tem a cabeça no lugar da cabeça do boneco: cada figura diz onde fica o rosto dela.
+  const quadroDe = (b, quadro) => (b && b.criatura && quadro && quadro !== "inteiro" && Object.prototype.hasOwnProperty.call(FIGURAS, b.criatura) ? [...FIGURAS[b.criatura].rosto, FIGURAS[b.criatura].rosto[2]] : QUADROS[quadro || "inteiro"]);
   const guardadas = new Map();
   /* Figura em um canvas, guardada para não redesenhar a cada quadro. `lado` é a altura em pixels. */
   // Pinta a miniatura num canvas que já existe, enquadrada pela altura dele.
   function pintar(c, b, op = {}) {
-    const q = QUADROS[op.quadro || "inteiro"], x = c.getContext("2d"), e = c.height / q[3];
+    const q = quadroDe(b, op.quadro), x = c.getContext("2d"), e = c.height / q[3];
     x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, c.width, c.height); x.setTransform(e, 0, 0, e, -q[0] * e, -q[1] * e); desenhar(x, limpar(b) || padrao("guerreiro"), { base: op.base });
   }
   function imagem(b, lado, op = {}) {
-    const q = QUADROS[op.quadro || "inteiro"], h = [64, 128, 256, 512].find((n) => n >= lado) || 512, k = JSON.stringify([b, h, op.quadro, op.base]);
+    const q = quadroDe(b, op.quadro), h = [64, 128, 256, 512].find((n) => n >= lado) || 512, k = JSON.stringify([b, h, op.quadro, op.base]);
     let c = guardadas.get(k);
     if (c) { guardadas.delete(k); guardadas.set(k, c); return c; }
     c = document.createElement("canvas"); c.height = h; c.width = Math.round(h * q[2] / q[3]); pintar(c, b, op);
@@ -326,6 +334,6 @@
     for (const [v, g] of guardadas) { if (area <= 12e6 || g === c) break; area -= g.width * g.height; g.width = g.height = 0; guardadas.delete(v); } // o iPhone tem pouca memória para canvas
     return c;
   }
-  const Modulo = { PECAS, CORES, CLASSES, GRUPOS, QUADROS, classesDe, nomeDaClasse, padrao, vestir, mudarEspecie, limpar, sortear, itens, desenhar, pintar, imagem };
+  const Modulo = { FIGURAS, PECAS, CORES, CLASSES, GRUPOS, QUADROS, classesDe, nomeDaClasse, padrao, vestir, mudarEspecie, limpar, sortear, itens, desenhar, pintar, imagem };
   if (typeof module !== "undefined" && module.exports) module.exports = Modulo; else raiz.Boneco = Modulo;
 })(typeof window !== "undefined" ? window : globalThis);

@@ -3,7 +3,7 @@
 const path = require('path'), assert = require('assert');
 const { webkit, devices } = require('playwright');
 const { montar, tocar } = require('./apoio.cjs');
-const Sistemas = require('../js/sistemas.js');
+const Sistemas = require('../js/sistemas.js'), Acervo = require('../js/acervo.js');
 const fotos = process.argv.includes('--fotos') ? process.argv[process.argv.indexOf('--fotos') + 1] : null;
 
 (async () => {
@@ -15,11 +15,11 @@ const fotos = process.argv.includes('--fotos') ? process.argv[process.argv.index
 
   const umSistema = async (sid) => {
     const s = Sistemas.obter(sid), p = await mestre(sid);
-    await tocar(p, '#abas [data-aba=ficha]'); await tocar(p, 'text=Nova ficha'); await p.fill('dialog input', 'Teste'); await inteira(p, sid + ' classes'); await tocar(p, 'dialog >> text=Montar visual'); await inteira(p, sid + ' visual'); await tocar(p, 'dialog >> text=Continuar'); await inteira(p, sid + ' atributos'); if ((Sistemas.criacao(sid) || {}).sorteio) { await tocar(p, 'dialog .botoes button >> text=Sortear'); await p.waitForSelector('.recado >> text=Atributos sorteados'); } await tocar(p, 'dialog >> text=Criar ficha'); await p.waitForSelector('.ficha-nome'); await inteira(p, sid + ' ficha');
+    await tocar(p, '#abas [data-aba=ficha]'); await tocar(p, 'text=Nova ficha'); await p.fill('dialog input', 'Teste'); await inteira(p, sid + ' classes'); await tocar(p, 'dialog >> text=Montar visual'); await inteira(p, sid + ' visual'); await tocar(p, 'dialog >> text=Continuar'); await inteira(p, sid + ' atributos'); if ((Sistemas.criacao(sid) || {}).sorteio) { await tocar(p, 'dialog .botoes button >> text=Sortear'); await p.waitForSelector('.recado >> text=Atributos sorteados'); } if (Acervo.classes(sid).length) { await tocar(p, 'dialog .folha-pe >> text=Perícias'); await inteira(p, sid + ' perícias'); } await tocar(p, 'dialog >> text=Criar ficha'); await p.waitForSelector('.ficha-nome'); await inteira(p, sid + ' ficha'); await tocar(p, 'text=Acrescentar ataque'); await inteira(p, sid + ' ataque'); if (Acervo.armas(sid).length) await tocar(p, 'text=Escrever outro ataque'); await p.locator('dialog input').first().fill('Garras'); await p.locator('dialog input[placeholder^="Ex.: 1d"]').fill('1d6'); await tocar(p, 'dialog >> text="Salvar"'); const q0 = await n(p); await tocar(p, '[aria-label="Rolar o dano de Garras"]'); if (sid === 'coc7e') await tocar(p, 'dialog >> text=Acerto comum'); await rolou(p, q0); await inteira(p, sid + ' ataques');
     if (fotos) await p.screenshot({ path: path.join(fotos, 'sis-' + sid + '.png'), fullPage: false });
     for (const [tipo, l] of [['atributo', s.ficha.atributos], ['pericia', s.ficha.pericias]]) {
       if (!l.length) continue; const x = l[0], q = await n(p);
-      await tocar(p, tipo === 'atributo' ? p.locator('.mod').first() : p.locator('.pericia button').first());
+      if (tipo === 'pericia' && await p.locator('.mais-pericias').count()) { await tocar(p, '.mais-pericias summary'); await p.fill('.mais-pericias input', x.nome); } await tocar(p, tipo === 'atributo' ? p.locator('.mod').first() : p.locator('.pericia button', { hasText: x.nome }).first());
       if (s.somaPericia) { await p.waitForSelector('dialog .chips, dialog .campo'); await inteira(p, sid + ' soma'); if (tipo === 'pericia') await tocar(p, p.locator('dialog .chip').first()); else await tocar(p, 'dialog >> text=Só o atributo'); }
       await p.waitForSelector('.rolagem.aberta'); await inteira(p, `${sid} ${tipo}`); assert.ok((await p.textContent('.rolagem.aberta b')).startsWith(x.nome), sid); await tocar(p, '.rolagem.aberta button.forte'); await rolou(p, q);
     }

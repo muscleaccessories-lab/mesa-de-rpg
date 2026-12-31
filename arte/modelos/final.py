@@ -11,7 +11,7 @@ def por(nome,pad=0,dy=0,bl=0,op=0,q=88,lado=None):
     if pad: i=sombra(i,pad,dy,bl,op)
     if lado: i=i.resize((lado,int(lado*i.height/i.width)),Image.LANCZOS)
     i.save(D+nome+'.webp',quality=q,method=6,alpha_quality=90); t=os.path.getsize(D+nome+'.webp'); tot+=t; print(nome,i.size,t)
-for n in 'bt-forte bt-claro bt-escuro bt-verde bt-ouro bt-dano'.split(): por(n,12,6,5,.5)
+for n in 'bt-forte bt-claro bt-escuro bt-verde bt-ouro'.split()+(['bt-dano'] if PARCIAL else []): por(n,12,6,5,.5)
 for n in 'pino pino-forte pino-escuro'.split(): por(n,12,6,5,.5)
 por('puxador',9,5,4,.5); por('selo',14,8,7,.55); por('anel',6,4,4,.5); por('anel-vez',6,4,4,.5); por('corda'); por('moldura',q=90); por('cantos',q=88)
 for n in 'mesa chat ficha escudo som'.split(): por('ic-'+n,6,4,3,.6)

@@ -21,7 +21,8 @@ t("o mestre escolhe o visual e todos recebem", () => {
   for (const v of ["neon", "constructor", 3, {}]) assert.throws(() => m.aplicar("mestre", { a: "mesa.config", visual: v }), /Visual/);
   assert.throws(() => m.aplicar("a", { a: "mesa.config", visual: "fantasia" })); assert.equal(m.e.visual, "sombrio");
   m.aplicar("mestre", { a: "mesa.config", visual: "" }); assert.equal(m.visao("a").mesa.visual, "");
-  const velha = novoEstado({ nome: "V", mestre: "M", sistemaId: "dnd5e", codigo: "Y" }); delete velha.visual; assert.equal(new Mesa(velha).visao("mestre").mesa.visual, "");
+  const velha = novoEstado({ nome: "V", mestre: "M", sistemaId: "dnd5e", codigo: "Y" }); for (const v of ["neon", 3, null, { toString: null }, ["sombrio"]]) { const c = novoEstado({ nome: "V", mestre: "M", sistemaId: "coc7e", codigo: "Y" }); c.visual = v; c.mapa.fundo = v; const q = new Mesa(c).visao("mestre"); assert.equal(q.mesa.visual, ""); assert.equal(q.mapa.fundo, "pergaminho"); assert.equal(Temas.de("coc7e", v), "anos20"); }
+  delete velha.visual; assert.equal(new Mesa(velha).visao("mestre").mesa.visual, "");
   assert.equal(novoEstado({ nome: "V", mestre: "M", codigo: "Z", fundo: "lava" }).mapa.fundo, novoEstado({ nome: "V", mestre: "M", codigo: "Z" }).mapa.fundo);
 });
 t("todo piso existe no mapa, no estilo e na figura", () => {
@@ -34,7 +35,7 @@ t("nenhuma peça falta em arte/", () => {
   for (const id of ["anos20", "sombrio"]) for (const f of base) if (!(id === "anos20" && f === "bt-verde.webp")) assert(existe(Temas.TEMAS[id].pasta + f), id + " " + f); // o verde dos anos 1920 é o próprio botão forte
   for (const f of ["css/mesa.css", "css/jogo.css", "css/temas.css"]) for (const [, u] of ler(f).matchAll(/url\((\.\.\/[^)]+)\)/g)) assert(existe(path.join("css", u)), `${f}: ${u}`);
 });
-t("nenhuma cor da fantasia sobra nos outros visuais", () => {
+t("toda variável da fantasia tem valor próprio nos outros visuais", () => {
   const vars = (css, sel) => { const i = css.indexOf(sel + " {"); assert(i >= 0, sel); let k = css.indexOf("{", i), fundo = 0, aspas = false; const ini = k + 1; for (; k < css.length; k++) { const c = css[k]; if (c === '"') aspas = !aspas; if (aspas) continue; if (c === "{") fundo++; else if (c === "}" && !--fundo) break; } return new Set([...css.slice(ini, k).matchAll(/(?:^|[;\s])(--[a-z0-9]+):/g)].map((x) => x[1])); };
   const jogo = vars(ler("css/jogo.css"), ":root"), css = ler("css/temas.css"); assert(jogo.size >= 50);
   for (const id of ["anos20", "sombrio"]) { const v = vars(css, `[data-tema="${id}"]`); assert.deepEqual([...jogo, "--titulo"].filter((x) => !v.has(x)), [], id); }

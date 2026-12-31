@@ -45,7 +45,7 @@
     for (let k = 0; k <= 1; k += 0.05) { const m = c.map((v) => Math.round(v + (para - v) * k)); if (contraste(m, p) >= 4) return "#" + m.map((v) => v.toString(16).padStart(2, "0")).join(""); }
     return para ? "#ffffff" : "#000000";
   }
-  const existe = (id) => Object.prototype.hasOwnProperty.call(TEMAS, id);
+  const existe = (id) => typeof id === "string" && Object.prototype.hasOwnProperty.call(TEMAS, id);
   const de = (sistemaId, escolhido) => (existe(escolhido) ? escolhido : Object.prototype.hasOwnProperty.call(DO_SISTEMA, sistemaId) ? DO_SISTEMA[sistemaId] : "fantasia");
   // O que aparece primeiro na tela: pede tudo de uma vez, para a mesa não montar aos pedaços.
   const PRIMEIRAS = ["mesa", "papel", "couro", "moldura", "corda", "selo", "bt-claro", "bt-forte", "bt-escuro", "bt-ouro", "pino", "pino-forte", "pino-escuro", "anel", "ic-mesa", "ic-chat", "ic-ficha", "ic-escudo", "ic-som"], pedidas = new Map();
@@ -55,12 +55,13 @@
   }
   const Temas = {
     TEMAS, de, id: "fantasia", cores: TEMAS.fantasia,
-    lista: Object.keys(TEMAS), arte: (nome) => `${Temas.cores.pasta}${nome}.webp`, fundoDe: (sistemaId) => TEMAS[de(sistemaId)].fundo, legivel: (cor) => legivel(cor, Temas.cores.papel),
+    lista: Object.keys(TEMAS), arte: (nome) => `${Temas.cores.pasta}${nome}.webp`, fundoDe: (sistemaId, escolhido) => TEMAS[de(sistemaId, escolhido)].fundo, legivel: (cor) => legivel(cor, Temas.cores.papel),
     // Veste a página. Devolve se mudou; `pronto` avisa quando as letras chegaram, porque o canvas não se redesenha sozinho.
     vestir(id, pronto) {
       if (!existe(id) || id === Temas.id) return false;
       Temas.id = id; Temas.cores = TEMAS[id]; const d = raiz.document;
       buscar(id); d.documentElement.dataset.tema = id;
+      for (const i of d.querySelectorAll("img[data-arte]")) i.src = Temas.arte(i.dataset.arte);
       const m = d.querySelector("meta[name=theme-color]"); if (m) m.content = Temas.cores.topo;
       if (d.fonts && d.fonts.load) Promise.allSettled([Temas.cores.letreiro, Temas.cores.texto, Temas.cores.visor].map((f) => d.fonts.load(`600 20px ${f}`))).then(() => { if (Temas.id === id && pronto) pronto(); });
       return true;

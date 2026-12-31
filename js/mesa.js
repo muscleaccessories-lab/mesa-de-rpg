@@ -129,6 +129,8 @@
   class Mesa {
     constructor(estado, op = {}) {
       this.e = estado;
+      // Cópia importada pode ter sido mexida à mão.
+      if (!VISUAIS.includes(estado.visual)) estado.visual = ""; if (!FUNDOS.includes(estado.mapa.fundo)) estado.mapa.fundo = "pergaminho";
       this.agora = op.agora || (() => Date.now());
       this.rng = op.rng;
       // Mesas antigas nasciam com 20 x 15 casas, que deixavam faixas vazias na tela.

@@ -18,7 +18,7 @@
   --folha-papel: radial-gradient(120% 90% at 50% 40%, #fff5 0, #fff0 45%, #8f754330 100%), url(../arte/anos20/papel.webp) 0 0 / 256px;
   --madeira-mesa: linear-gradient(#170d0861, #170d0861), url(../arte/anos20/mesa.webp) 50% 0 / 400px; --couro-escuro: linear-gradient(#0000 60%, #0006), url(../arte/anos20/couro.webp) 0 0 / 200px;
   --fundo: #24130c; --poco: #14100d; --sobre: #f5ecd3; --sobre2: #e0d0a6; --aceso: #fff0c2; --breu: #0a0605; --ouro-base: #4a3a1a; --veu: #100805d1; --veu0: #10080500;
-  --num: #8a1a1c; --tit: #1d1510; --aviso: #6d5a38; --fraco: #94835f; --filete: #8a7341; --filete0: #8a734100; --filete5: #8a734180; --pe: #a88f5630; --pe0: #a88f5600; --pauta: #a88f5666;
+  --num: #8a1a1c; --tit: #1d1510; --aviso: #6d5a38; --fraco: #776745; --filete: #8a7341; --filete0: #8a734100; --filete5: #8a734180; --pe: #a88f5630; --pe0: #a88f5600; --pauta: #a88f5666;
   --campo: #fffcf2; --campo-borda: #b3a06f; --campo-foco: #14523d; --metal: #e6d3a0 #a88f56 #5a4825 #cdb074; --foco1: #0d3b2b; --foco2: #f3dfa8;
   --bt-tinta: #1d1510; --bt-luz: #fffc; --forte-tinta: #f8efd6; --forte-breu: #041c14; --ouro-tinta: #21180a; --ouro-luz: #fff0c6;
   --seta: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 14 14'%3E%3Cpath d='M1 4h12v2h-2v2H9v2H8v2H6v-2H5V8H3V6H1z' fill='%236d5a38'/%3E%3C/svg%3E");
@@ -26,6 +26,9 @@
   --ornamento: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='60' height='11'%3E%3Cpath d='M0 0h3v11H0zM6 2h3v7H6zM12 3.500h3v4h-3zM18 4.500h5v2h-5z' fill='%238a7341'/%3E%3C/svg%3E");
 }
 [data-tema="anos20"] :is(.recado.ruim, .placar-pontos .passou) { border-image-source: var(--rubro); text-shadow: 0 1px 2px #2b0406; }
+/* o zero do letreiro parece meia-lua: número sozinho usa a letra de jornal */
+[data-tema="anos20"] :is(.placar-pontos b, .contas b, .mods span, .contador input, .barra .contador input, .atributo input, .pericia input, .atr input, .atr em, .mod, .peso b, .item-ficha em, .ajuste > div b) { font-family: var(--texto); font-variant-numeric: lining-nums; }
+[data-tema="anos20"] .nome-mesa .fora { color: #ffc84a; font-weight: 700; } [data-tema="anos20"] .ficha-nome .nome { font-size: 28px; } [data-tema="anos20"] .ficha-nome .comprido { font-size: 20px; }
 [data-tema="anos20"] .dano { text-shadow: 0 1px 2px #2b0406; }
 /* cabeçalho de jornal: fio duplo embaixo do título da página */
 [data-tema="anos20"] .painel-topo { padding-bottom: 9px; background: linear-gradient(var(--tinta), var(--tinta)) 0 100% / 100% 1px no-repeat, linear-gradient(var(--tinta), var(--tinta)) 0 calc(100% - 3px) / 100% 3px no-repeat; }
@@ -60,12 +63,12 @@
   --corda: url(../arte/sombrio/corda.webp); --moldura: url(../arte/sombrio/moldura.webp); --mesa: url(../arte/sombrio/mesa.webp);
   --folha-papel: radial-gradient(130% 80% at 50% 0, #ffffff0a, #0000 60%), url(../arte/sombrio/papel.webp) 0 0 / 256px;
   --madeira-mesa: url(../arte/sombrio/mesa.webp) 50% 0 / 400px; --couro-escuro: linear-gradient(#0000 60%, #0006), url(../arte/sombrio/couro.webp) 0 0 / 200px;
-  --fundo: #141518; --poco: #0a0b0c; --sobre: #ebe8e1; --sobre2: #c6c9cd; --aceso: #ffffff; --breu: #000; --ouro-base: #000; --veu: #08090bcc; --veu0: #08090b00;
+  --tri: #babec4; --fundo: #141518; --poco: #0a0b0c; --sobre: #ebe8e1; --sobre2: #c6c9cd; --aceso: #ffffff; --breu: #000; --ouro-base: #000; --veu: #08090bcc; --veu0: #08090b00;
   --num: #ff6a5b; --tit: #f4f0e6; --aviso: #b9bcc1; --fraco: #878c94; --filete: #5b6068; --filete0: #5b606800; --filete5: #5b606880; --pe: #00000059; --pe0: #0000; --pauta: #ffffff17;
   --campo: #0f1012; --campo-borda: #565b63; --campo-foco: #f4bd0e; --metal: #7d828a #4a4e55 #1c1e21 #5d626a; --foco1: #f4bd0e; --foco2: #08090a;
   --bt-tinta: #f1eee7; --bt-luz: #000a; --forte-tinta: #fff4ee; --forte-breu: #4a0503; --ouro-tinta: #17140a; --ouro-luz: #ffe07a;
   --seta: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 14 14'%3E%3Cpath d='M1 4h12l-6 7z' fill='%23aeb2b8'/%3E%3C/svg%3E");
-  --visto: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 26 26'%3E%3Cpath d='M6 6l14 14M20 6L6 20' stroke='%23ff5c4c' stroke-width='4'/%3E%3C/svg%3E");
+  --visto: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 26 26'%3E%3Cpath d='M4 14l6 6L22 6' fill='none' stroke='%23f4bd0e' stroke-width='4'/%3E%3C/svg%3E");
   --ornamento: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='60' height='11'%3E%3Cpath d='M4 0h4L4 11H0zM12 0h4l-4 11H8zM20 0h4l-4 11h-4z' fill='%23f4bd0e'/%3E%3C/svg%3E");
 }
 [data-tema="sombrio"] :is(input, textarea, select) { color: var(--tinta); box-shadow: inset 0 2px 4px #000a, 0 1px 0 #ffffff14; } [data-tema="sombrio"] :is(input, textarea, select):focus { box-shadow: inset 0 2px 4px #000a, 0 0 0 3px #f4bd0e40; }
@@ -95,6 +98,7 @@
 [data-tema="sombrio"] .dados { filter: drop-shadow(0 2px 1.5px #000); } [data-tema="sombrio"] .dado { --resina: linear-gradient(150deg, #4a4d53, #2a2c30 52%, #17181b); color: #ff9a8f; text-shadow: 0 1px 2px #000; } [data-tema="sombrio"] .dado:not([data-l]), [data-tema="sombrio"] .dado[data-l="20"] { --resina: linear-gradient(150deg, #e33a2b, #a5170d 52%, #6d0a05); color: #fff4ee; } [data-tema="sombrio"] .dado.bom { --resina: linear-gradient(150deg, #45b06a, #1d7a3c 52%, #0b4620); color: #f1fff4; } [data-tema="sombrio"] .dado.papel { --resina: linear-gradient(150deg, #ffd95e, #f4bd0e 52%, #b58600); color: var(--ouro-tinta); text-shadow: none; }
 /* foto no chat continua foto revelada, com borda branca */
 [data-tema="sombrio"] .foto-chat { border-color: #ece8df; background: #ece8df; border-bottom-width: 26px; box-shadow: 0 3px 9px #000b; color: #1a1712; text-shadow: none; }
+[data-tema="sombrio"] .tamanhos .ativa { border-image-source: var(--dourado); color: var(--ouro-tinta); text-shadow: none; }
 [data-tema="sombrio"] button.perigo:not(:disabled) { color: #ffb0a7; }
 [data-tema="sombrio"] .notas { background: repeating-linear-gradient(#0000 0 29px, var(--pauta) 29px 30px) local, var(--campo); }
 [data-tema="sombrio"] .vitrine { background: radial-gradient(60% 46% at 50% 82%, #d8dde455, #0000 100%), linear-gradient(#0009, #0000 40% 70%, #0009), url(../arte/t-concreto.webp) 50% 0 / 300px; } [data-tema="sombrio"] .vitrine::after { border-image: var(--moldura) 94 / 24px; inset: 0; }

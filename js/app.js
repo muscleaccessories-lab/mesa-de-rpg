@@ -140,7 +140,7 @@
     const lista = ((await Guarda.todos("mesas").catch(() => null)) || []).filter((m) => m && m.estado).sort((a, b) => b.em - a.em);
     const m = /^#([A-Z0-9]{8})(?:\.([a-f0-9]{16}))?$/i.exec(location.hash);
     const nome = h("input", { id: "seuNome", maxlength: 24, autocomplete: "nickname", placeholder: "Como te chamam na mesa", value: eu.nome || "" });
-    const codigo = h("input", { id: "codigo", maxlength: 9, autocapitalize: "characters", autocomplete: "off", autocorrect: "off", spellcheck: "false", placeholder: "8 letras", value: m ? m[1].toUpperCase() : "" });
+    const codigo = h("input", { id: "codigo", maxlength: 24, autocapitalize: "characters", autocomplete: "off", autocorrect: "off", spellcheck: "false", placeholder: "8 letras", value: m ? m[1].toUpperCase() : "" });
     const temNome = () => { const n = nome.value.trim(); if (!n) { recado("Escreva seu nome primeiro.", "ruim"); nome.focus(); return null; } Guarda.por("eu", "perfil", { ...eu, nome: n }); return n; };
     const entrar = () => {
       const n = temNome(); if (!n) return;
@@ -657,7 +657,7 @@
   async function copiar(t) { try { await navigator.clipboard.writeText(t); recado("Convite copiado."); } catch (_) { folha("Convite", h("p", { class: "copiavel" }, t)); } }
   function convite() {
     const c = S.mesa.e.codigo;
-    folha("Chame os jogadores", [h("p", {}, "Mande o convite para até 6 pessoas. Elas abrem no navegador do celular, tablet ou computador, sem conta e sem instalar."), h("p", { class: "codigo", "aria-label": `Código ${c}` }, [c.slice(0, 4), c.slice(4)].map((q) => [h("span", { class: "quatro" }, [...q].map((x) => h("i", {}, x))), " "]))],
+    folha("Chame os jogadores", [h("p", {}, "Mande o convite para até 6 pessoas. Elas abrem no navegador do celular, tablet ou computador, sem conta e sem instalar."), h("p", { class: "codigo", role: "img", "aria-label": `Código ${[...c].join(" ")}` }, [c.slice(0, 4), c.slice(4)].map((q) => [h("span", { class: "quatro" }, [...q].map((x) => h("i", {}, x))), " "]))],
       [navigator.share ? { t: "Compartilhar", c: "forte", f: () => { navigator.share({ title: V().mesa.nome, text: `Vem jogar: ${V().mesa.nome}`, url: link() }).catch(() => {}); return false; } } : null, { t: "Copiar convite", c: navigator.share ? "" : "forte", f: () => { copiar(link()); return false; } }].filter(Boolean));
   }
   parte("mestre", "pMestre", () => S.mestre ? JSON.stringify([V().mesa, V().mapa.fundo, V().mapa.imagem, V().mapa.cols, V().mapa.lins, V().mapa.grade, V().mapa.nevoa, V().mapa.medida, V().relogios, V().turnos.ativo, V().notas, V().cena, S.situacao(), S.selo]) : "", () => {

@@ -27,12 +27,12 @@
     constructor(canvas, op) {
       this.c = canvas; this.x = canvas.getContext("2d"); this.op = op;
       this.m = null; this.esc = 1; this.ox = 0; this.oy = 0; this.dedos = new Map(); this.fer = "mover";
-      this.imgs = new Map(); this.pontos = []; this.pintadas = new Map(); this.sujo = false; this.encaixado = false; this.anima = new Map();
+      this.imgs = new Map(); this.pontos = []; this.pintadas = new Map(); this.sujo = false; this.encaixado = false; this.anima = new Map(); this.tela = document.createElement("canvas"); // o terreno é sempre redesenhado na mesma tela: o iPhone demora a devolver a memória das que são trocadas
       this.eventos();
       new ResizeObserver(() => {
         const w = this.w, h = this.h; this.ajustar();
         if (!this.encaixado || !w) this.chegar(); else if (this.w) { this.ox += (this.w - w) / 2; this.oy += (this.h - h) / 2; this.zoom(1); } // girou a tela: o meio continua no meio
-        this.pedir();
+        this.desenhar(); // já, e não no próximo quadro: mudar o tamanho apaga a tela, e o mapa piscaria preto
       }).observe(canvas);
     }
     ajustar() {
@@ -115,7 +115,7 @@
     }
     fazerBase() {
       // Desenha com até 72 pontos por casa, para a textura ficar nítida; em mapa enorme desce, porque o iPhone recusa tela maior que 16 milhões de pontos.
-      const m = this.m, D = Math.floor(Math.min(72, Math.sqrt(12e6 / (m.cols * m.lins)))), b = document.createElement("canvas"), W = m.cols * D, H = m.lins * D;
+      const m = this.m, D = Math.floor(Math.min(72, Math.sqrt(12e6 / (m.cols * m.lins)))), b = this.tela, W = m.cols * D, H = m.lins * D;
       b.width = W; b.height = H;
       const nome = TERRENOS[m.fundo] ? m.fundo : "pergaminho", x = b.getContext("2d"), t = TERRENOS[nome], r = acaso(m.cols * 131 + m.lins * 17 + nome.length);
       x.fillStyle = t.cor; x.fillRect(0, 0, W, H);
@@ -155,8 +155,8 @@
         if (forro && forro.setTransform) { const k = s * 9 / nuvem.width; forro.setTransform(new DOMMatrix([k, 0, 0, k, this.ox, this.oy])); }
         x.save(); x.globalAlpha = f;
         const faixas = []; for (let j = j0; j < j1; j++) { let ini = -1; for (let i = i0; i <= i1; i++) { const f = i < i1 && !this.aberta(i, j); if (f && ini < 0) ini = i; if (!f && ini >= 0) { faixas.push([this.ox + ini * s - 0.4, this.oy + j * s - 0.4, (i - ini) * s + 0.8, s + 0.8]); ini = -1; } } }
-        // A cor lisa vai sempre por baixo: a textura pode falhar, o segredo do mestre não.
-        x.fillStyle = "#17141c"; for (const q of faixas) x.fillRect(...q); if (forro) { x.fillStyle = forro; for (const q of faixas) x.fillRect(...q); }
+        // Para o jogador a cor lisa vai sempre por baixo: a textura pode falhar, o segredo do mestre não. O mestre leva uma camada só, para enxergar através.
+        for (const tinta of this.info.mestre ? [forro || "#17141c"] : ["#17141c", forro]) if (tinta) { x.fillStyle = tinta; for (const q of faixas) x.fillRect(...q); }
         // Sombra que escorre da névoa para as casas abertas, para a borda não ficar recortada a régua.
         const z = s * 0.34, borda = (a, b, l, h, gx, gy) => { const g = x.createLinearGradient(gx > 0 ? a : gx < 0 ? a + l : 0, gy > 0 ? b : gy < 0 ? b + h : 0, gx > 0 ? a + l : gx < 0 ? a : 0, gy > 0 ? b + h : gy < 0 ? b : 0); g.addColorStop(0, "rgba(23,20,28,.8)"); g.addColorStop(1, "rgba(23,20,28,0)"); x.fillStyle = g; x.fillRect(a, b, l, h); };
         const tapada = (i, j) => i >= 0 && j >= 0 && i < m.cols && j < m.lins && !this.aberta(i, j);

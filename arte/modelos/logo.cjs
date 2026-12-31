@@ -1,0 +1,3 @@
+const { chromium } = require('playwright'), fs = require('fs');
+(async () => { const b = await chromium.launch(), p = await b.newPage({ viewport: { width: 1760, height: 760 } }); const f=fs.readFileSync(__dirname + '/trabalho/ft/gotisch.ttf').toString('base64');
+ await p.setContent(`<style>@font-face{font-family:G;src:url(data:font/ttf;base64,${f})}body{margin:0;background:#000;color:#fff;font:700 620px/760px G;text-align:center}</style>${process.argv[2]||'Távola'}`); await p.evaluate(()=>document.fonts.ready); await p.screenshot({path:__dirname + '/trabalho/gl/logo.png'}); await b.close(); })();

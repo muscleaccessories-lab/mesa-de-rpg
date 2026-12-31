@@ -1,0 +1,4 @@
+const { chromium } = require('playwright'), fs = require('fs');
+(async () => { const g = JSON.parse(fs.readFileSync(__dirname + '/glifos.json')), b = await chromium.launch(), p = await b.newPage({ viewport: { width: 640, height: 640 } });
+ for (const [k, v] of Object.entries(g)) { await p.setContent(`<body style="margin:0;background:#000"><svg width="640" height="640" viewBox="0 0 64 64" fill="#fff">${v}</svg>`); await p.screenshot({ path: `${__dirname}/trabalho/gl/${k}.png` }); }
+ await p.setViewportSize({width:1700,height:220}); await p.setContent('<body style="margin:0;background:#ddd">'+Object.values(g).map(v=>`<svg width="100" height="100" viewBox="0 0 64 64" fill="#222">${v.replace(/#000/g,'#ddd')}</svg>`).join('')); await p.screenshot({path:__dirname + '/trabalho/gl-todos.png'}); await b.close(); })();

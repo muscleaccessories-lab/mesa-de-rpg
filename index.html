@@ -3,18 +3,23 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#3b2417">
+<meta name="theme-color" content="#4a2413">
 <meta name="description" content="Mesa de RPG online para um mestre e até seis jogadores, com dados 3D, grid de batalha, fichas, inventário e chat.">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://www.youtube.com https://s.ytimg.com; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' blob: data:; media-src blob:; connect-src 'self' wss: ws://localhost:*; frame-src https://www.youtube-nocookie.com https://www.youtube.com; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
 <title>Távola, mesa de RPG online</title>
-<link rel="icon" href="icone.svg" type="image/svg+xml">
+<link rel="icon" href="icone.png" type="image/png">
 <link rel="apple-touch-icon" href="icone.png">
 <link rel="preload" href="fontes/grenze-gotisch-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="css/mesa.css?v=5">
+<link rel="preload" as="image" href="arte/bt-claro.webp" type="image/webp">
+<link rel="preload" as="image" href="arte/bt-forte.webp" type="image/webp">
+<link rel="preload" as="image" href="arte/bt-escuro.webp" type="image/webp">
+<link rel="preload" href="fontes/grenze-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="css/mesa.css?v=6">
+<link rel="stylesheet" href="css/jogo.css?v=6">
 </head>
 <body>
 <main id="capa">
-  <canvas id="capaDados" aria-hidden="true"></canvas>
+  <picture id="capaCena"><source media="(min-width: 760px)" srcset="arte/capa-larga.webp"><img src="arte/capa.webp" alt="" width="1200" height="900"></picture>
   <div id="capaCaixa"></div>
 </main>
 
@@ -44,21 +49,21 @@
 <div id="recados" role="status" aria-live="polite"></div>
 <noscript>A Távola precisa de JavaScript para funcionar.</noscript>
 
-<script src="js/lib/mqtt.min.js?v=5"></script>
-<script src="js/dados.js?v=5"></script>
-<script src="js/sistemas.js?v=5"></script>
-<script src="js/acervo.js?v=5"></script>
-<script src="js/criaturas.js?v=5"></script>
-<script src="js/boneco.js?v=5"></script>
-<script src="js/mesa.js?v=5"></script>
-<script src="js/rede.js?v=5"></script>
-<script src="js/dados3d.js?v=5"></script>
-<script src="js/mapa.js?v=5"></script>
-<script src="js/som.js?v=5"></script>
-<script src="js/guarda.js?v=5"></script>
-<script src="js/sessao.js?v=5"></script>
-<script src="js/criador.js?v=5"></script>
-<script src="js/bestiario.js?v=5"></script>
-<script src="js/app.js?v=5"></script>
+<script src="js/lib/mqtt.min.js?v=6"></script>
+<script src="js/dados.js?v=6"></script>
+<script src="js/sistemas.js?v=6"></script>
+<script src="js/acervo.js?v=6"></script>
+<script src="js/criaturas.js?v=6"></script>
+<script src="js/boneco.js?v=6"></script>
+<script src="js/mesa.js?v=6"></script>
+<script src="js/rede.js?v=6"></script>
+<script src="js/dados3d.js?v=6"></script>
+<script src="js/mapa.js?v=6"></script>
+<script src="js/som.js?v=6"></script>
+<script src="js/guarda.js?v=6"></script>
+<script src="js/sessao.js?v=6"></script>
+<script src="js/criador.js?v=6"></script>
+<script src="js/bestiario.js?v=6"></script>
+<script src="js/app.js?v=6"></script>
 </body>
 </html>

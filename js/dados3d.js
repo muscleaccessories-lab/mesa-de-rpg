@@ -83,34 +83,51 @@
     return forma(d.n).faces.map((_, i) => (i === k ? d.txt : /^\d+$/.test(d.txt) ? livres[(i * 7 + k) % livres.length] || "" : ["", d.txt, ""][i % 3]));
   }
 
+  // Veios da resina, desenhados uma vez: claros e escuros, transparentes, para valer sobre qualquer cor. Só senos de ciclo inteiro, então repete sem emenda.
+  let veios = null;
+  function marmore(ctx) {
+    if (!veios) {
+      const n = 160, c = document.createElement("canvas"); c.width = c.height = n;
+      const x = c.getContext("2d"), im = x.createImageData(n, n), w = Math.PI * 2 / n;
+      for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
+        const p = i * w, q = j * w, a = p + 1.3 * Math.sin(q + 1.1) + 0.7 * Math.sin(2 * p - q + 0.4), b = q + 1.2 * Math.sin(p * 2 + 2.2) + 0.6 * Math.sin(3 * q + p), v = Math.sin(a + 1.6 * Math.sin(b)) * 0.6 + Math.sin(2 * b + 1.4 * Math.sin(a * 2)) * 0.4, k = (j * n + i) * 4, luz = v > 0;
+        im.data[k] = im.data[k + 1] = im.data[k + 2] = luz ? 255 : 0; im.data[k + 3] = luz ? Math.pow(v, 1.6) * 92 : Math.pow(-v, 1.3) * 96;
+      }
+      x.putImageData(im, 0, 0); veios = c;
+    }
+    return ctx.createPattern(veios, "repeat");
+  }
   function desenharDado(ctx, d, M, x, y, R, alfa) {
-    const s = forma(d.n), vs = s.vs.map((v) => apl(M, v)), base = rgb(d.cor);
-    const claro = base[0] * 0.3 + base[1] * 0.59 + base[2] * 0.11 > 165;
+    const s = forma(d.n), vs = s.vs.map((v) => apl(M, v)), base = rgb(d.cor), veio = marmore(ctx);
+    const claro = base[0] * 0.3 + base[1] * 0.59 + base[2] * 0.11 > 150;
     ctx.save(); ctx.globalAlpha = alfa; ctx.translate(x, y); ctx.lineJoin = "round";
     s.faces.forEach((f, i) => {
       const n = apl(M, f.nor);
       if (n[2] < 0.01) return;
-      ctx.beginPath();
-      f.idx.forEach((q, w) => ctx[w ? "lineTo" : "moveTo"](vs[q][0] * R, -vs[q][1] * R));
-      ctx.closePath();
-      const k = 0.62 + 0.62 * Math.max(0, pt(n, LUZ));
-      ctx.fillStyle = tom(base, k); ctx.fill();
-      ctx.strokeStyle = tom(base, Math.min(1.45, k + 0.28)); ctx.lineWidth = Math.max(1, R * 0.035); ctx.stroke();
+      const c = apl(M, f.c), u = apl(M, f.dir), v = apl(M, f.cima), face = () => { ctx.beginPath(); f.idx.forEach((q, w) => ctx[w ? "lineTo" : "moveTo"](vs[q][0] * R, -vs[q][1] * R)); ctx.closePath(); };
+      const k = 0.56 + 0.66 * Math.max(0, pt(n, LUZ)), brilho = Math.pow(Math.max(0, 2 * pt(n, LUZ) * n[2] - LUZ[2]), 9);
+      face();
+      // Cada face clareia para o lado da luz; a que espelha a luz ganha o reflexo da resina polida.
+      const g = ctx.createLinearGradient((c[0] - 0.42) * R, (-c[1] - 0.5) * R, (c[0] + 0.42) * R, (-c[1] + 0.5) * R); g.addColorStop(0, tom(base, Math.min(1.34, k * 1.2))); g.addColorStop(1, tom(base, k * 0.74)); ctx.fillStyle = g; ctx.fill();
+      ctx.save(); ctx.transform(u[0], -u[1], -v[0], v[1], c[0] * R, -c[1] * R); ctx.scale(R / 78, R / 78); ctx.translate(i * 37, i * 53); ctx.fillStyle = veio; ctx.fill(); ctx.restore();
+      if (brilho > 0.02) { const b = ctx.createLinearGradient((c[0] - 0.4) * R, (-c[1] - 0.45) * R, (c[0] + 0.2) * R, (-c[1] + 0.3) * R); b.addColorStop(0, `rgba(255,248,232,${0.62 * brilho})`); b.addColorStop(1, "rgba(255,248,232,0)"); ctx.fillStyle = b; ctx.fill(); }
+      ctx.strokeStyle = tom(base, k * 0.62); ctx.lineWidth = Math.max(1, R * 0.05); ctx.stroke();
+      ctx.save(); ctx.globalAlpha = alfa * 0.75; ctx.strokeStyle = tom(base, Math.min(1.72, k + 0.62)); ctx.lineWidth = Math.max(0.7, R * 0.022); ctx.stroke(); ctx.restore();
       const t = d.rot[i];
       if (!t) return;
-      const c = apl(M, f.c), u = apl(M, f.dir), v = apl(M, f.cima);
       ctx.save();
       ctx.transform(u[0], -u[1], -v[0], v[1], c[0] * R, -c[1] * R);
-      const tam = f.r * R * (t.length > 2 ? 0.85 : t.length > 1 ? 1.08 : 1.3);
-      ctx.font = `700 ${tam}px ui-rounded, "SF Pro Rounded", system-ui, sans-serif`;
-      ctx.textAlign = "center"; ctx.textBaseline = "middle";
-      ctx.fillStyle = claro ? "#1d1712" : "#fff"; ctx.globalAlpha = alfa * Math.min(1, n[2] * 1.6);
-      ctx.fillText(t, 0, tam * 0.06);
-      if ((t === "6" || t === "9") && d.n > 6) ctx.fillRect(-tam * 0.24, tam * 0.46, tam * 0.48, tam * 0.07);
+      const tam = f.r * R * (t.length > 2 ? 0.95 : t.length > 1 ? 1.24 : 1.5), alto = tam * 0.05;
+      ctx.font = `700 ${tam}px "Grenze Gotisch", "Grenze", Georgia, serif`;
+      ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.globalAlpha = alfa * Math.min(1, n[2] * 1.6);
+      // Número entalhado e pintado: a sombra do corte em cima, a tinta por cima dela.
+      const escreve = (cor, z) => { ctx.fillStyle = cor; ctx.fillText(t, z, alto + z); if ((t === "6" || t === "9") && d.n > 6) ctx.fillRect(-tam * 0.2 + z, tam * 0.42 + z, tam * 0.4, tam * 0.07); };
+      escreve(claro ? "rgba(255,250,235,.7)" : "rgba(20,4,0,.55)", claro ? tam * 0.025 : -tam * 0.03); escreve(claro ? "#4a1f0b" : "#ffe3a0", 0);
       ctx.restore();
     });
     ctx.restore();
   }
+  function mancha(x, cx, cy, rx, ry, cor, f) { x.save(); x.translate(cx, cy); x.scale(rx, ry); const g = x.createRadialGradient(0, 0, 0, 0, 0, 1); g.addColorStop(0, `rgba(${cor},${f})`); g.addColorStop(0.55, `rgba(${cor},${f * 0.8})`); g.addColorStop(1, `rgba(${cor},0)`); x.fillStyle = g; x.beginPath(); x.arc(0, 0, 1, 0, 7); x.fill(); x.restore(); }
   function matrizFinal(d, k, giro) {
     const f = forma(d.n).faces[k];
     return mul(rz(giro), mul(rx(d.n === 4 ? 0.42 : 0.3), mul(ry(-0.24), [f.dir, f.cima, f.nor])));
@@ -158,9 +175,8 @@
         for (const d of lista) {
           const p = rapido ? 1 : Math.min(1, t / d.dur), e = 1 - Math.pow(1 - p, 3), alt = Math.abs(Math.cos(p * Math.PI * 2.5)) * Math.pow(1 - p, 1.6) * R * 3.2;
           const px = d.x0 + (d.x - d.x0) * e, py = d.y0 + (d.y - d.y0) * e, M = mul(eixo(d.e, (1 - e) * d.voltas), d.fim);
-          x.save(); x.globalAlpha = 0.34 * alfa; x.fillStyle = "#000"; x.beginPath();
-          x.ellipse(px + alt * 0.3 + R * 0.12, py + R * 0.42, R * (0.92 + alt / R * 0.12), R * (0.72 + alt / R * 0.08), 0, 0, 7); x.filter = "none"; x.fill(); x.restore();
-          if (parou && d.brilho) { x.save(); x.globalAlpha = 0.55 * alfa; x.fillStyle = "#ffd05c"; x.beginPath(); x.arc(px, py, R * 1.13, 0, 7); x.fill(); x.restore(); }
+          mancha(x, px + alt * 0.3 + R * 0.16, py + R * 0.42, R * (1.22 + alt / R * 0.16), R * (0.94 + alt / R * 0.1), "14,4,0", (0.62 - Math.min(0.3, alt / R * 0.1)) * alfa);
+          if (parou && d.brilho) mancha(x, px, py, R * 1.7, R * 1.7, "255,205,84", 0.95 * alfa);
           desenharDado(x, d, M, px, py - alt, R, alfa * (parou && d.apagado ? 0.38 : 1));
         }
         if (!parou && t >= fimRolar) { parou = true; j.aoParar(); }
@@ -171,16 +187,5 @@
     }
   }
 
-  /* Desenho parado, para a capa e para os botões de dados. */
-  function parado(canvas, dados) {
-    const d = Math.min(devicePixelRatio || 1, 2), w = canvas.clientWidth, h = canvas.clientHeight, x = canvas.getContext("2d");
-    canvas.width = Math.round(w * d); canvas.height = Math.round(h * d); x.setTransform(d, 0, 0, d, 0, 0);
-    for (const q of dados) {
-      const k = q.k || 0, o = { n: q.n, cor: q.cor, txt: q.txt }; o.rot = rotulos(o, k);
-      const R = q.r * Math.min(w, h), px = q.x * w, py = q.y * h;
-      x.save(); x.globalAlpha = 0.3; x.beginPath(); x.ellipse(px + R * 0.16, py + R * 0.45, R * 0.95, R * 0.7, 0, 0, 7); x.fill(); x.restore();
-      desenharDado(x, o, matrizFinal(o, k, q.giro || 0), px, py, R, 1);
-    }
-  }
-  raiz.Dados3D = { Palco, parado, SIMBOLO };
+  raiz.Dados3D = { Palco, SIMBOLO };
 })(window);

@@ -46,6 +46,24 @@ Site estático, sem servidor próprio e sem etapa de montagem. A cada publicaç�
 | `js/criador.js` | Criador de personagem e troca de visual. |
 | `js/bestiario.js` | Telas de monstros, classes, ataques, Sanidade e regras. |
 | `js/app.js` | Telas. |
+| `css/mesa.css`, `css/jogo.css` | O primeiro posiciona; o segundo dá o material: madeira, latão, esmalte, couro e papel. |
+| `arte/` | Botões, selo, moldura, moedas, dados, texturas e cena de entrada, já no tamanho de uso. |
+| `arte/modelos/` | Os modelos 3D de onde essas figuras saem. |
+
+## Refazer a arte
+
+Cada peça da tela é um relevo com material próprio, fotografado de cima no Blender, sempre com a luz vindo do alto à esquerda. Para mudar uma cor ou criar outra peça:
+
+```bash
+cd arte/modelos && python -m venv v && . v/bin/activate && pip install bpy numpy scipy pillow fonttools brotli
+mkdir -p trabalho/ft && python -c "from fontTools.ttLib import TTFont as T; f=T('../../fontes/grenze-gotisch-latin-700-normal.woff2'); f.flavor=None; f.save('trabalho/ft/gotisch.ttf')"
+node glifos.cjs && node logo.cjs && node ficha.cjs   # desenhos de base (Playwright)
+python botoes.py && python texturas.py && node cena.cjs
+python objetos.py d4 d6 d8 d10 d12 d20 d100 logo capa larga
+python final.py ../ && python nevoa.py ../t-nevoa.webp && python icone.py
+```
+
+`python botoes.py bt-forte` refaz só uma peça. O letreiro traz o nome provisório: para trocar, `node logo.cjs "Outro nome"` e `python objetos.py logo`.
 
 ## Testes
 
@@ -66,4 +84,4 @@ Todos menos o primeiro usam Playwright e um servidor MQTT local (`aedes` e `ws`;
 
 - Regras de D&D: System Reference Document 5.2.1, © Wizards of the Coast LLC, [CC-BY-4.0](https://creativecommons.org/licenses/by/4.0/legalcode).
 - Os créditos e avisos dos outros sistemas aparecem dentro da mesa, em **Escudo**. Os nomes pertencem aos seus donos; este projeto não é oficial de nenhum deles e não traz textos dos livros.
-- Fonte Grenze Gotisch, licença OFL (`fontes/`). MQTT.js, licença MIT.
+- Fontes Grenze e Grenze Gotisch, licença OFL (`fontes/`). A arte de `arte/` foi feita para este projeto. MQTT.js, licença MIT.

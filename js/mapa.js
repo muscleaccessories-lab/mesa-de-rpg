@@ -1,16 +1,25 @@
 /* Mapa de batalha em canvas: folha sobre a mesa, casas, peças, névoa, régua e apontador. */
 (function (raiz) {
   "use strict";
-  const C = 40; // pixels por casa no desenho base
+  const C = 40; // medida de uma casa antes do zoom
   function acaso(s) { return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }; }
+  // Cada terreno: a cor de baixo (aparece até a textura chegar), o risco do quadriculado e o brilho ao lado dele, que faz o risco parecer talhado.
   const TERRENOS = {
-    pergaminho: { cor: "#e9d9b0", manchas: ["#dcc796", "#f1e5c4", "#d3bb86"], linha: "rgba(92,62,28,.32)" },
-    pedra: { cor: "#8f8d88", manchas: ["#7f7d79", "#9d9b96", "#75736f"], linha: "rgba(20,20,22,.4)", lajes: true },
-    grama: { cor: "#7da35a", manchas: ["#6f954e", "#8bb067", "#648846"], linha: "rgba(24,44,14,.34)", tufos: true },
-    areia: { cor: "#dfc083", manchas: ["#d3b172", "#e8cd96", "#c9a565"], linha: "rgba(96,64,20,.3)" },
-    agua: { cor: "#3f7fa6", manchas: ["#38749a", "#4a8bb3", "#336b8f"], linha: "rgba(8,30,50,.38)", ondas: true },
-    madeira: { cor: "#a9754a", manchas: ["#9c6a41", "#b58057", "#8f5f39"], linha: "rgba(48,26,10,.4)", tabuas: true },
+    pergaminho: { cor: "#d9bf8a", linha: "rgba(84,48,14,.42)", brilho: "rgba(255,248,220,.42)" },
+    pedra: { cor: "#6b6862", linha: "rgba(8,8,10,.62)", brilho: "rgba(255,255,255,.13)" },
+    grama: { cor: "#4f7a2f", linha: "rgba(10,28,4,.5)", brilho: "rgba(232,255,190,.16)" },
+    areia: { cor: "#cfa463", linha: "rgba(84,48,10,.42)", brilho: "rgba(255,246,214,.34)" },
+    agua: { cor: "#1f5f80", linha: "rgba(2,20,34,.5)", brilho: "rgba(205,240,255,.2)" },
+    madeira: { cor: "#7d4a28", linha: "rgba(22,8,2,.6)", brilho: "rgba(255,220,170,.16)" },
   };
+  const TEXTURAS = new Map(); // figura de cada terreno, 800 px para 10 casas, sem emenda
+  function textura(nome, chegou) {
+    let t = TEXTURAS.get(nome);
+    if (!t) { t = { img: new Image(), quem: new Set() }; TEXTURAS.set(nome, t); t.img.onload = () => { t.ok = true; t.quem.forEach((f) => f()); t.quem.clear(); }; t.img.onerror = () => { TEXTURAS.delete(nome); }; t.img.src = `arte/t-${nome}.webp`; }
+    if (!t.ok) t.quem.add(chegou);
+    return t.ok ? t.img : null;
+  }
+  const LETRA = '"Grenze", Georgia, serif', LETREIRO = '"Grenze Gotisch", "Grenze", Georgia, serif';
 
   const PARADO = raiz.matchMedia("(prefers-reduced-motion: reduce)");
 
@@ -105,30 +114,23 @@
       return null;
     }
     fazerBase() {
-      const m = this.m, b = document.createElement("canvas"), W = m.cols * C, H = m.lins * C;
+      // Desenha com até 72 pontos por casa, para a textura ficar nítida; em mapa enorme desce, porque o iPhone recusa tela maior que 16 milhões de pontos.
+      const m = this.m, D = Math.floor(Math.min(72, Math.sqrt(12e6 / (m.cols * m.lins)))), b = document.createElement("canvas"), W = m.cols * D, H = m.lins * D;
       b.width = W; b.height = H;
-      const x = b.getContext("2d"), t = TERRENOS[m.fundo] || TERRENOS.pergaminho, r = acaso(m.cols * 131 + m.lins * 17 + m.fundo.length);
+      const nome = TERRENOS[m.fundo] ? m.fundo : "pergaminho", x = b.getContext("2d"), t = TERRENOS[nome], r = acaso(m.cols * 131 + m.lins * 17 + nome.length);
       x.fillStyle = t.cor; x.fillRect(0, 0, W, H);
-      const img = this.imagem(m.imagem);
+      const img = this.imagem(m.imagem), tex = m.imagem ? null : textura(nome, () => { this.base = null; this.pedir(); });
       if (img) {
         const k = Math.max(W / img.width, H / img.height);
         x.drawImage(img, (W - img.width * k) / 2, (H - img.height * k) / 2, img.width * k, img.height * k);
-      } else {
-        if (t.lajes) for (let j = 0; j < m.lins; j++) for (let i = 0; i < m.cols; i++) { x.fillStyle = t.manchas[Math.floor(r() * 3)]; x.fillRect(i * C + 1, j * C + 1, C - 2, C - 2); }
-        else if (t.tabuas) for (let j = 0; j < H; j += C / 2) { let i = -r() * 120; while (i < W) { const l = 110 + r() * 130; x.fillStyle = t.manchas[Math.floor(r() * 3)]; x.fillRect(i, j + 0.7, l - 1.5, C / 2 - 1.4); i += l; } }
-        else {
-          for (let i = 0; i < m.cols * m.lins * 0.35; i++) { const a = r() * W, c = r() * H, R = 50 + r() * 130, g = x.createRadialGradient(a, c, 0, a, c, R), cor = t.manchas[Math.floor(r() * 3)]; g.addColorStop(0, cor + "88"); g.addColorStop(1, cor + "00"); x.fillStyle = g; x.fillRect(a - R, c - R, 2 * R, 2 * R); }
-          x.lineWidth = 1; for (let i = 0; i < m.cols * m.lins * 5; i++) { x.globalAlpha = 0.3; x.strokeStyle = t.manchas[Math.floor(r() * 3)]; const a = r() * W, c = r() * H, g = r() * 7; x.beginPath(); x.moveTo(a, c); x.lineTo(a + Math.cos(g) * 9, c + Math.sin(g) * 9); x.stroke(); }
-        }
-        x.globalAlpha = 1;
-        if (t.tufos) { x.strokeStyle = "#55783a"; x.lineWidth = 1.6; for (let i = 0; i < m.cols * m.lins * 0.9; i++) { const a = r() * W, c = r() * H; x.beginPath(); x.moveTo(a - 3, c - 5); x.lineTo(a, c); x.lineTo(a + 1, c - 7); x.moveTo(a, c); x.lineTo(a + 4, c - 4); x.stroke(); } }
-        if (t.ondas) { x.strokeStyle = "rgba(255,255,255,.22)"; x.lineWidth = 2; for (let i = 0; i < m.cols * m.lins * 0.6; i++) { const a = r() * W, c = r() * H; x.beginPath(); x.arc(a, c, 9, 3.5, 5.9); x.arc(a + 16, c, 9, 3.5, 5.9); x.stroke(); } }
+      } else if (tex) {
+        const L = D * 10; for (let j = 0; j < H; j += L) for (let i = 0; i < W; i += L) x.drawImage(tex, i, j, L + 0.5, L + 0.5);
+        // Manchas largas de luz e sombra por cima, para a repetição da textura não aparecer.
+        for (let i = 0; i < m.cols * m.lins * 0.05; i++) { const a = r() * W, c = r() * H, R = D * (3 + r() * 6), g = x.createRadialGradient(a, c, 0, a, c, R), cor = r() < 0.5 ? "30,14,4" : "255,244,214", f = 0.05 + r() * 0.1; g.addColorStop(0, `rgba(${cor},${f})`); g.addColorStop(1, `rgba(${cor},0)`); x.fillStyle = g; x.fillRect(a - R, c - R, 2 * R, 2 * R); }
       }
       if (m.grade) {
-        x.strokeStyle = img ? "rgba(0,0,0,.36)" : t.linha; x.lineWidth = 1; x.beginPath();
-        for (let i = 1; i < m.cols; i++) { x.moveTo(i * C + 0.5, 0); x.lineTo(i * C + 0.5, H); }
-        for (let j = 1; j < m.lins; j++) { x.moveTo(0, j * C + 0.5); x.lineTo(W, j * C + 0.5); }
-        x.stroke();
+        const risca = (cor, z, g) => { x.strokeStyle = cor; x.lineWidth = g; x.beginPath(); for (let i = 1; i < m.cols; i++) { x.moveTo(i * D + z, 0); x.lineTo(i * D + z, H); } for (let j = 1; j < m.lins; j++) { x.moveTo(0, j * D + z); x.lineTo(W, j * D + z); } x.stroke(); };
+        const g = Math.max(1, D / 44); risca(img ? "rgba(255,255,255,.2)" : t.brilho, g, g); risca(img ? "rgba(0,0,0,.42)" : t.linha, 0, g);
       }
       this.base = b;
     }
@@ -141,16 +143,25 @@
       if (!m) return;
       if (!this.base) this.fazerBase();
       const s = C * this.esc, W = m.cols * s, H = m.lins * s;
-      x.save(); x.shadowColor = "rgba(0,0,0,.5)"; x.shadowBlur = 18; x.shadowOffsetY = 6; x.fillStyle = "#fff"; x.fillRect(this.ox, this.oy, W, H); x.restore();
+      x.save(); x.shadowColor = "rgba(0,0,0,.5)"; x.shadowBlur = 18; x.shadowOffsetY = 6; x.fillStyle = "#2b1409"; x.fillRect(this.ox, this.oy, W, H); x.restore();
       x.imageSmoothingEnabled = true;
       // Na folga da borda o terreno continua, mais escuro, para não parecer que a mesa acabou.
       if (!this.solto()) { for (const i of [-1, 0, 1]) for (const j of [-1, 0, 1]) { const a = this.ox + i * W, b = this.oy + j * H; if ((i || j) && a < this.w && b < this.h && a + W > 0 && b + H > 0) x.drawImage(this.base, a, b, W, H); } if (this.ox > 0 || this.oy > 0 || this.ox + W < this.w || this.oy + H < this.h) { x.fillStyle = "rgba(40,24,12,.34)"; x.fillRect(0, 0, this.w, this.h); } }
       x.drawImage(this.base, this.ox, this.oy, W, H);
       const nevoa = () => {
         if (!m.nevoa) return;
-        x.fillStyle = this.info.mestre ? "rgba(22,18,28,.52)" : "#1d1923";
         const i0 = Math.max(0, Math.floor(-this.ox / s)), i1 = Math.min(m.cols, Math.ceil((this.w - this.ox) / s)), j0 = Math.max(0, Math.floor(-this.oy / s)), j1 = Math.min(m.lins, Math.ceil((this.h - this.oy) / s));
-        for (let j = j0; j < j1; j++) { let ini = -1; for (let i = i0; i <= i1; i++) { const f = i < i1 && !this.aberta(i, j); if (f && ini < 0) ini = i; if (!f && ini >= 0) { x.fillRect(this.ox + ini * s - 0.4, this.oy + j * s - 0.4, (i - ini) * s + 0.8, s + 0.8); ini = -1; } } }
+        const nuvem = textura("nevoa", () => this.pedir()), forro = nuvem && x.createPattern(nuvem, "repeat"), f = this.info.mestre ? 0.56 : 1;
+        if (forro && forro.setTransform) { const k = s * 9 / nuvem.width; forro.setTransform(new DOMMatrix([k, 0, 0, k, this.ox, this.oy])); }
+        x.save(); x.globalAlpha = f;
+        const faixas = []; for (let j = j0; j < j1; j++) { let ini = -1; for (let i = i0; i <= i1; i++) { const f = i < i1 && !this.aberta(i, j); if (f && ini < 0) ini = i; if (!f && ini >= 0) { faixas.push([this.ox + ini * s - 0.4, this.oy + j * s - 0.4, (i - ini) * s + 0.8, s + 0.8]); ini = -1; } } }
+        // A cor lisa vai sempre por baixo: a textura pode falhar, o segredo do mestre não.
+        x.fillStyle = "#17141c"; for (const q of faixas) x.fillRect(...q); if (forro) { x.fillStyle = forro; for (const q of faixas) x.fillRect(...q); }
+        // Sombra que escorre da névoa para as casas abertas, para a borda não ficar recortada a régua.
+        const z = s * 0.34, borda = (a, b, l, h, gx, gy) => { const g = x.createLinearGradient(gx > 0 ? a : gx < 0 ? a + l : 0, gy > 0 ? b : gy < 0 ? b + h : 0, gx > 0 ? a + l : gx < 0 ? a : 0, gy > 0 ? b + h : gy < 0 ? b : 0); g.addColorStop(0, "rgba(23,20,28,.8)"); g.addColorStop(1, "rgba(23,20,28,0)"); x.fillStyle = g; x.fillRect(a, b, l, h); };
+        const tapada = (i, j) => i >= 0 && j >= 0 && i < m.cols && j < m.lins && !this.aberta(i, j);
+        for (let j = j0; j < j1; j++) for (let i = i0; i < i1; i++) { if (!this.aberta(i, j)) continue; const a = this.ox + i * s, b = this.oy + j * s; if (tapada(i - 1, j)) borda(a, b, z, s, 1, 0); if (tapada(i + 1, j)) borda(a + s - z, b, z, s, -1, 0); if (tapada(i, j - 1)) borda(a, b, s, z, 0, 1); if (tapada(i, j + 1)) borda(a, b + s - z, s, z, 0, -1); }
+        x.restore();
       };
       if (this.info.mestre) nevoa();
       const pecas = [...m.pecas].sort((a, b) => b.tam - a.tam || (a.id === this.arr?.id) - (b.id === this.arr?.id) || a.y - b.y || a.x - b.x), relogio = performance.now(); // quem está mais embaixo fica na frente
@@ -174,59 +185,66 @@
       if (this.pontos.length || this.anima.size) this.pedir();
     }
     fantasma(p, s) { const x = this.x; x.globalAlpha = 0.3; x.fillStyle = p.cor; x.beginPath(); x.arc(this.ox + (p.x + p.tam / 2) * s, this.oy + (p.y + p.tam / 2) * s, s * p.tam * 0.4, 0, 7); x.fill(); x.globalAlpha = 1; }
+    metal(cx, cy, R) { const g = this.x.createLinearGradient(cx - R * 0.7, cy - R, cx + R * 0.7, cy + R); g.addColorStop(0, "#fff0bd"); g.addColorStop(0.3, "#d9a54c"); g.addColorStop(0.55, "#8a5716"); g.addColorStop(0.8, "#c8913b"); g.addColorStop(1, "#5e390c"); return g; }
+    sombra(cx, cy, rx, ry, f) { const x = this.x; x.save(); x.translate(cx, cy); x.scale(rx, ry); const g = x.createRadialGradient(0, 0, 0, 0, 0, 1); g.addColorStop(0, `rgba(12,4,0,${f})`); g.addColorStop(0.62, `rgba(12,4,0,${f * 0.82})`); g.addColorStop(1, "rgba(12,4,0,0)"); x.fillStyle = g; x.beginPath(); x.arc(0, 0, 1, 0, 7); x.fill(); x.restore(); }
+    barra(p, cx, y, l, a) {
+      const x = this.x, k = Math.max(0, Math.min(1, p.vida.v / p.vida.max)), bx = cx - l / 2, cor = k > 0.5 ? ["#9be08a", "#2f8a36"] : k > 0.25 ? ["#ffdf8a", "#c67f0d"] : ["#ff9b81", "#a8140a"], b = Math.max(1, a * 0.28);
+      x.fillStyle = "#e6bb68"; x.fillRect(bx - b, y - b, l + 2 * b, a + 2 * b); x.fillStyle = "#6d4212"; x.fillRect(bx - b, y + a, l + 2 * b, b); x.fillStyle = "#210b03"; x.fillRect(bx, y, l, a);
+      const g = x.createLinearGradient(0, y, 0, y + a); g.addColorStop(0, cor[0]); g.addColorStop(0.45, cor[1]); g.addColorStop(1, cor[1]); x.fillStyle = g; x.fillRect(bx, y, l * k, a);
+    }
+    conta(n, cx, cy, r) { const x = this.x; x.fillStyle = "#e6bb68"; x.beginPath(); x.arc(cx, cy, r * 1.14, 0, 7); x.fill(); const g = x.createRadialGradient(cx - r * 0.35, cy - r * 0.4, 0, cx, cy, r); g.addColorStop(0, "#5fb8a6"); g.addColorStop(0.5, "#1c6a5c"); g.addColorStop(1, "#0a3a32"); x.fillStyle = g; x.beginPath(); x.arc(cx, cy, r, 0, 7); x.fill(); x.fillStyle = "#fff6e0"; x.font = `700 ${r * 1.5}px ${LETREIRO}`; x.textAlign = "center"; x.textBaseline = "middle"; x.fillText(n, cx, cy + r * 0.06); }
     peca(p, gx, gy, s, noAr, alto = 0) {
       const x = this.x, R = s * p.tam * 0.42, cx = this.ox + (gx + p.tam / 2) * s, chao = this.oy + (gy + p.tam / 2) * s, cy = chao - alto * s;
       if (p.boneco) return this.miniatura(p, cx, chao, alto * s, s, R, noAr);
       if (cx < -R * 2 || cy < -R * 2 || cx > this.w + R * 2 || cy > this.h + R * 2) return;
       x.save();
       if (p.oculta) x.globalAlpha = 0.5;
-      x.fillStyle = "rgba(0,0,0,.34)"; x.beginPath(); x.ellipse(cx + R * 0.08, cy + R * (noAr ? 0.5 : 0.16), R * 1.02, R, 0, 0, 7); x.fill();
-      if (this.info.vez && this.info.vez === p.fid) { x.fillStyle = "#ffc23d"; x.beginPath(); x.arc(cx, cy, R * 1.17, 0, 7); x.fill(); }
-      x.fillStyle = p.cor; x.beginPath(); x.arc(cx, cy, R, 0, 7); x.fill();
-      const img = this.imagem(p.retrato), r = R * 0.84;
+      this.sombra(cx + R * 0.1, cy + R * (noAr ? 0.55 : 0.2), R * 1.22, R * 1.16, 0.6);
+      if (this.info.vez && this.info.vez === p.fid) { const g = x.createRadialGradient(cx, cy, R * 0.9, cx, cy, R * 1.45); g.addColorStop(0, "#ffd45c"); g.addColorStop(0.45, "rgba(255,196,60,.75)"); g.addColorStop(1, "rgba(255,196,60,0)"); x.fillStyle = g; x.beginPath(); x.arc(cx, cy, R * 1.45, 0, 7); x.fill(); }
+      // Ficha de latão: a grossura aparece embaixo, o aro na cor do dono, a figura no meio.
+      x.fillStyle = "#4f2f0a"; x.beginPath(); x.arc(cx, cy + R * 0.09, R, 0, 7); x.fill(); x.fillStyle = this.metal(cx, cy, R); x.beginPath(); x.arc(cx, cy, R, 0, 7); x.fill();
+      x.fillStyle = p.cor; x.beginPath(); x.arc(cx, cy, R * 0.91, 0, 7); x.fill();
+      const img = this.imagem(p.retrato), r = R * 0.78;
       x.save(); x.beginPath(); x.arc(cx, cy, r, 0, 7); x.clip();
       if (img) { const k = Math.max(2 * r / img.width, 2 * r / img.height); x.drawImage(img, cx - img.width * k / 2, cy - img.height * k / 2, img.width * k, img.height * k); }
       else {
-        x.fillStyle = "rgba(255,255,255,.14)"; x.fillRect(cx - r, cy - r, 2 * r, r * 0.9);
-        x.fillStyle = "#fff"; x.font = `700 ${R * 0.78}px system-ui, sans-serif`; x.textAlign = "center"; x.textBaseline = "middle";
-        x.fillText(raiz.iniciais ? raiz.iniciais(p.nome) : p.nome.slice(0, 2), cx, cy + R * 0.04);
+        const g = x.createRadialGradient(cx - r * 0.4, cy - r * 0.5, 0, cx, cy, r * 1.1); g.addColorStop(0, "rgba(255,255,255,.34)"); g.addColorStop(0.5, "rgba(255,255,255,.02)"); g.addColorStop(1, "rgba(0,0,0,.34)"); x.fillStyle = g; x.fillRect(cx - r, cy - r, 2 * r, 2 * r);
+        const t = raiz.iniciais ? raiz.iniciais(p.nome) : p.nome.slice(0, 2); x.font = `700 ${R * 0.92}px ${LETREIRO}`; x.textAlign = "center"; x.textBaseline = "middle";
+        x.fillStyle = "rgba(0,0,0,.5)"; x.fillText(t, cx, cy + R * 0.1); x.fillStyle = "#fff2cf"; x.fillText(t, cx, cy + R * 0.05);
       }
       x.restore();
-      x.strokeStyle = "rgba(255,255,255,.75)"; x.lineWidth = Math.max(1, R * 0.05); if (p.oculta) x.setLineDash([4, 4]); x.beginPath(); x.arc(cx, cy, r, 0, 7); x.stroke(); x.setLineDash([]);
-      if (p.vida && p.vida.max > 0) {
-        const k = Math.max(0, Math.min(1, p.vida.v / p.vida.max)), l = R * 1.7, a = Math.max(4, R * 0.18), bx = cx - l / 2, by = cy + R * 0.82;
-        x.fillStyle = "#1c1512"; x.fillRect(bx - 1.5, by - 1.5, l + 3, a + 3); x.fillStyle = k > 0.5 ? "#4fae4b" : k > 0.25 ? "#e5a51f" : "#d23a2a"; x.fillRect(bx, by, l * k, a);
-      }
-      const nc = (p.condicoes || []).length;
-      if (nc) { x.fillStyle = "#6d3bb5"; x.beginPath(); x.arc(cx + R * 0.74, cy - R * 0.74, Math.max(7, R * 0.3), 0, 7); x.fill(); x.fillStyle = "#fff"; x.font = `700 ${Math.max(9, R * 0.36)}px system-ui`; x.textAlign = "center"; x.textBaseline = "middle"; x.fillText(nc, cx + R * 0.74, cy - R * 0.73); }
+      x.strokeStyle = this.metal(cx, cy, r); x.lineWidth = Math.max(1, R * 0.07); if (p.oculta) x.setLineDash([4, 4]); x.beginPath(); x.arc(cx, cy, r, 0, 7); x.stroke(); x.setLineDash([]);
+      if (p.vida && p.vida.max > 0) this.barra(p, cx, cy + R * 0.82, R * 1.7, Math.max(4, R * 0.18));
+      const nc = (p.condicoes || []).length; if (nc) this.conta(nc, cx + R * 0.74, cy - R * 0.74, Math.max(7, R * 0.28));
       x.restore();
-      if (s > 22 || noAr) this.placa(p.nome, cx, cy + R * 1.0 + 14, Math.max(4, Math.floor(s * p.tam * 1.7 / 7)));
+      if (s > 22 || noAr) this.placa(p.nome, cx, cy + R * 1.0 + 16, Math.max(4, Math.floor(s * p.tam * 1.7 / 7)));
     }
     // Miniatura em pé na casa: a base na cor do jogador e a figura subindo por cima da casa de trás.
     miniatura(p, cx, chao, alto, s, R, noAr) {
       const x = this.x, u = R / 42, pe = chao + R * 0.42, by = pe - alto;
       if (cx < -R * 2 || chao < -R * 2 || cx > this.w + R * 2 || by - 170 * u > this.h) return;
       x.save(); if (p.oculta) x.globalAlpha = 0.55;
-      x.fillStyle = "rgba(0,0,0,.3)"; x.beginPath(); x.ellipse(cx + R * 0.08, pe + R * 0.2, R * 1.04, R * 0.36, 0, 0, 7); x.fill();
-      if (this.info.vez && this.info.vez === p.fid) { x.fillStyle = "#ffc23d"; x.beginPath(); x.ellipse(cx, by + R * 0.06, R * 1.24, R * 0.5, 0, 0, 7); x.fill(); x.strokeStyle = "#fff"; x.lineWidth = Math.max(1, R * 0.06); x.stroke(); }
+      this.sombra(cx + R * 0.16, pe + R * 0.22, R * 1.36, R * 0.5, 0.62);
+      if (this.info.vez && this.info.vez === p.fid) { this.brilhoNoChao(cx, by + R * 0.06, R); x.fillStyle = this.metal(cx, by, R); x.beginPath(); x.ellipse(cx, by + R * 0.06, R * 1.24, R * 0.5, 0, 0, 7); x.fill(); }
       const q = raiz.Boneco.QUADROS.inteiro; x.drawImage(raiz.Boneco.imagem(p.boneco, q[3] * u * this.d, { base: p.cor }), cx - (60 - q[0]) * u, by - (148 - q[1]) * u, q[2] * u, q[3] * u);
-      if (p.vida && p.vida.max > 0) {
-        const k = Math.max(0, Math.min(1, p.vida.v / p.vida.max)), l = R * 1.7, a = Math.max(3, R * 0.16), bx = cx - l / 2, y = by + R * 0.46;
-        x.fillStyle = "#1c1512"; x.fillRect(bx - 1.5, y - 1.5, l + 3, a + 3); x.fillStyle = k > 0.5 ? "#4fae4b" : k > 0.25 ? "#e5a51f" : "#d23a2a"; x.fillRect(bx, y, l * k, a);
-      }
-      const nc = (p.condicoes || []).length;
-      if (nc) { const a = cx + R * 0.86, b = by - R * 0.5; x.fillStyle = "#6d3bb5"; x.beginPath(); x.arc(a, b, Math.max(7, R * 0.28), 0, 7); x.fill(); x.fillStyle = "#fff"; x.font = `700 ${Math.max(9, R * 0.34)}px system-ui`; x.textAlign = "center"; x.textBaseline = "middle"; x.fillText(nc, a, b); }
+      if (p.vida && p.vida.max > 0) this.barra(p, cx, by + R * 0.46, R * 1.7, Math.max(3, R * 0.16));
+      const nc = (p.condicoes || []).length; if (nc) this.conta(nc, cx + R * 0.86, by - R * 0.5, Math.max(7, R * 0.26));
       x.restore();
-      if (s > 22 || noAr) this.placa(p.nome, cx, by + R * 0.62 + 12, Math.max(4, Math.floor(s * p.tam * 1.7 / 7)));
+      if (s > 22 || noAr) this.placa(p.nome, cx, by + R * 0.62 + 15, Math.max(4, Math.floor(s * p.tam * 1.7 / 7)));
     }
+    brilhoNoChao(cx, cy, R) { const x = this.x; x.save(); x.translate(cx, cy); x.scale(1, 0.42); const g = x.createRadialGradient(0, 0, R * 0.9, 0, 0, R * 1.9); g.addColorStop(0, "rgba(255,206,84,.95)"); g.addColorStop(1, "rgba(255,196,60,0)"); x.fillStyle = g; x.beginPath(); x.arc(0, 0, R * 1.9, 0, 7); x.fill(); x.restore(); }
+    // Plaquinha de couro com filete de latão.
     placa(t, cx, cy, max = 24) {
-      const x = this.x; x.font = "600 12px system-ui, sans-serif"; if (t.length > max) { const n = (/ \d+$/.exec(t) || [""])[0]; t = t.slice(0, max - 1 - n.length).trim() + "…" + n; } // o número no fim distingue monstros iguais
-      const l = x.measureText(t).width + 10; x.fillStyle = "rgba(24,18,14,.82)"; x.beginPath(); x.roundRect ? x.roundRect(cx - l / 2, cy - 9, l, 18, 5) : x.rect(cx - l / 2, cy - 9, l, 18); x.fill();
-      x.fillStyle = "#fff"; x.textAlign = "center"; x.textBaseline = "middle"; x.fillText(t, cx, cy + 0.5);
+      const x = this.x; x.font = `600 14.5px ${LETRA}`; if (t.length > max) { const n = (/ \d+$/.exec(t) || [""])[0]; t = t.slice(0, max - 1 - n.length).trim() + "…" + n; } // o número no fim distingue monstros iguais
+      const l = x.measureText(t).width + 16, a = 20, e = cx - l / 2, c = cy - a / 2, k = 4;
+      x.beginPath(); x.moveTo(e + k, c); x.lineTo(e + l - k, c); x.lineTo(e + l, c + k); x.lineTo(e + l, c + a - k); x.lineTo(e + l - k, c + a); x.lineTo(e + k, c + a); x.lineTo(e, c + a - k); x.lineTo(e, c + k); x.closePath();
+      x.fillStyle = "rgba(43,18,8,.92)"; x.fill(); x.strokeStyle = "#c8913b"; x.lineWidth = 1.2; x.stroke();
+      x.fillStyle = "#ffeec8"; x.textAlign = "center"; x.textBaseline = "middle"; x.fillText(t, cx, cy + 0.5);
     }
     regua(a, b, s) {
       const x = this.x, p = (q) => [this.ox + q[0] * s, this.oy + q[1] * s], [ax, ay] = p(a), [bx, by] = p(b);
-      x.strokeStyle = "#fff"; x.lineWidth = 5; x.beginPath(); x.moveTo(ax, ay); x.lineTo(bx, by); x.stroke(); x.strokeStyle = "#c8321f"; x.lineWidth = 2.5; x.setLineDash([8, 5]); x.stroke(); x.setLineDash([]);
+      x.lineCap = "round"; x.strokeStyle = "rgba(43,18,8,.85)"; x.lineWidth = 7; x.beginPath(); x.moveTo(ax, ay); x.lineTo(bx, by); x.stroke(); x.strokeStyle = "#ffd98a"; x.lineWidth = 3; x.setLineDash([9, 7]); x.stroke(); x.setLineDash([]); x.lineCap = "butt";
+      for (const [q, w] of [[ax, ay], [bx, by]]) { x.fillStyle = "#2b1208"; x.beginPath(); x.arc(q, w, 6.5, 0, 7); x.fill(); x.fillStyle = "#ffd98a"; x.beginPath(); x.arc(q, w, 4, 0, 7); x.fill(); }
       const n = Math.round(Math.max(Math.abs(a[0] - b[0]), Math.abs(a[1] - b[1])));
       const md = /^\s*([\d.,]+)\s*(.*)$/.exec(this.m.medida || ""), v = md ? Number(md[1].replace(",", ".")) : NaN;
       this.placa(`${n} ${n === 1 ? "casa" : "casas"}${Number.isFinite(v) ? ` · ${(n * v).toLocaleString("pt-BR")} ${md[2]}` : ""}`, (ax + bx) / 2, Math.min(ay, by) - 18);

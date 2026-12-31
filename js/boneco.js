@@ -149,7 +149,7 @@
     x.save(); x.translate(60, 150); x.scale(alt, alt); x.translate(-60, -150);
 
     // efeito de trás
-    const ef = b.efeito, estrela = (cx, cy, r, cor) => { p(`M${cx} ${cy - r} Q${cx + r * 0.18} ${cy - r * 0.18} ${cx + r} ${cy} Q${cx + r * 0.18} ${cy + r * 0.18} ${cx} ${cy + r} Q${cx - r * 0.18} ${cy + r * 0.18} ${cx - r} ${cy} Q${cx - r * 0.18} ${cy - r * 0.18} ${cx} ${cy - r}Z`, cor, { s: 0, l: 1.1 }); };
+    const ef = b.efeito, estrela = (cx, cy, r, cor) => { let d = ""; for (let i = 0; i < 10; i++) { const a = i * Math.PI / 5 - 1.42, k = i % 2 ? r * 0.46 : r; d += `${i ? "L" : "M"}${(cx + k * Math.cos(a)).toFixed(2)} ${(cy + k * Math.sin(a)).toFixed(2)} `; } p(d + "Z", cor, { s: 0, l: 1.1 }); };
     if (ef === "sagrado") { brilho(60, 50, 66, "#ffe9a0", 0.85); x.save(); x.translate(60, 48); for (let i = 0; i < 12; i++) { x.rotate(Math.PI / 6); p("M-2.5 -36 L0 -52 L2.5 -36Z", "#ffd75e", { s: 0, l: 0 }); } x.restore(); l("M60 14 m-33 34 a33 33 0 1 1 66 0 a33 33 0 1 1 -66 0", "#ffd75e", 3); }
     if (ef === "chamas") { brilho(60, 130, 60, "#ff9a2e", 0.7); dois(() => { p("M34 150 Q14 138 22 116 Q26 124 30 122 Q24 106 34 92 Q34 108 42 116 Q46 134 44 150Z", "#f2691d", { s: 0, l: 1.6 }); p("M36 150 Q24 138 29 126 Q33 132 36 124 Q42 136 41 150Z", "#ffcf4a", { s: 0, l: 0 }); }); }
     if (ef === "sombras") { brilho(60, 120, 66, "#2b1440", 0.8); dois(() => p("M40 150 Q10 150 14 122 Q18 132 24 128 Q12 104 28 88 Q24 108 36 116 Q44 132 40 150Z", "#3a2252", { s: 0, l: 1.4 })); }

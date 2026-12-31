@@ -88,6 +88,23 @@ def grama():
     tirar(s,'t-grama'); i=Image.open(OUT+'t-grama.png').convert('RGB').crop((P,P,P+n,P+n)); i.save(OUT+'t-grama.png'); i.save(OUT+'t-grama.webp',quality=62,method=6); return os.path.getsize(OUT+'t-grama.webp')//1024
 def couro():
     n=512; r=np.random.default_rng(9); p=r.uniform(0,n,(5200,2)); d1,d2,i=tpt(n,p); e=d2-d1; z=.055*np.clip(e/3.2,0,1)**.6+.02*per(n,1.5,91); cor=mist(hexc('#6b2f1c'),hexc('#3f1a0f'),.42+.18*per(n,1.9,92)-.25*(np.clip(e/3,0,1)-.6)); return foto('couro',z,cor,np.full((n,n),.42),q=66,n=n,larg=n,verniz=np.full((n,n),.12))
-T={'mesa':mesa,'papel':papel,'couro':couro,'t-madeira':madeira,'t-pergaminho':pergaminho,'t-pedra':pedra,'t-areia':areia,'t-agua':agua,'t-grama':grama}
+def ladrilho():  # piso de saguão antigo: octógonos claros, um por casa, e quadradinhos pretos nos encontros
+    n=N; c=80; Y,X=np.mgrid[0:n,0:n]+.5; r=np.random.default_rng(14); u=(X%c)-c/2; v=(Y%c)-c/2; oc=np.maximum(np.maximum(np.abs(u),np.abs(v))-(c/2-1.5),(np.abs(u)+np.abs(v)-(c-15.5))*.7071); ux=((X+c/2)%c)-c/2; vy=((Y+c/2)%c)-c/2; qd=(np.abs(ux)+np.abs(vy)-13.2)*.7071
+    i=(X//c).astype(int); j=(Y//c).astype(int); i2=((X+c/2)//c).astype(int)%10; j2=((Y+c/2)//c).astype(int)%10; tom=r.normal(0,.16,(10,10)); inc=r.normal(0,.0009,(2,10,10)); alt=r.normal(0,.012,(10,10)); f=per(n,1.6,91); g=per(n,.6,92,lo=24); m=per(n,2.1,93)
+    claro=mist(hexc('#d9cfb9'),hexc('#b3a78e'),.42+tom[j,i]+.14*f+.05*g); preto=mist(hexc('#2e2a27'),hexc('#171514'),.5+.2*f); junta=hexc('#6d6455'); cor=np.ones((n,n,3))*junta; z=np.full((n,n),-.07); a=suave(-oc,0,1.6); b=suave(-qd,0,1.6)
+    cor=pinta(cor,a,claro); cor=pinta(cor,b,preto); z=z+(a+b)*.07+a*(u*inc[0][j,i]+v*inc[1][j,i]+alt[j,i])+b*alt[j2,i2]*.8; suj=np.clip(m-.55,0,1)*.5; cor=mist(cor,hexc('#4f4638'),suj*(1-.5*b))
+    tr=np.abs(per(n,1.45,94)); racha=np.clip(1-tr/.010,0,1)*(per(n,2.2,95)>.9)*a; z=z-.05*racha; cor=mist(cor,hexc('#3a3329'),racha*.8); return foto('t-ladrilho',z,cor,.34+.10*np.clip(m,0,2)+.03*g,q=68,verniz=(a+b)*.25)
+def concreto():
+    n=N; f=per(n,1.8,101); g=per(n,.6,102,lo=12); h=per(n,1.3,103); cor=mist(hexc('#9a9892'),hexc('#5d5d5a'),.48+.16*f+.07*g+.06*h); z=.012*g+.05*f+.012*h; r=np.random.default_rng(6); Y,X=np.mgrid[0:n,0:n]+.5
+    for _ in range(260):
+        x,y,a=r.uniform(0,n),r.uniform(0,n),r.uniform(1.2,3.6); dx=(X-x+n/2)%n-n/2; dy=(Y-y+n/2)%n-n/2; q=np.clip(1-(dx*dx+dy*dy)/a**2,0,1); z=z-.05*np.sqrt(q); cor=mist(cor,hexc('#3b3b39'),q*.6)
+    for eixo in (X,Y): d=np.abs(((eixo)%(n/2))-1.5); jn=np.clip(1-np.minimum(d,n/2-d)/2.6,0,1); z=z-.10*jn; cor=mist(cor,hexc('#2c2c2b'),jn*.85)
+    man=np.clip(per(n,2.0,104)-.75,0,1); cor=mist(cor,hexc('#34322f'),man*.42); fer=np.clip(per(n,1.9,105)-1.35,0,1); cor=mist(cor,hexc('#7a4a2c'),fer*.5)
+    tr=np.abs(per(n,1.5,106)); racha=np.clip(1-tr/.012,0,1)*(per(n,2.4,107)>.75); z=z-.10*racha; cor=mist(cor,hexc('#1f1f1e'),racha*.9); return foto('t-concreto',z*1.1,cor,np.full((n,n),.85),q=66)
+def asfalto():
+    n=N; r=np.random.default_rng(12); p=r.uniform(0,n,(26000,2)); d1,d2,i=tpt(n,p); e=d2-d1; tom=r.random(26000)[i]; f=per(n,1.9,111); cor=mist(hexc('#55565a'),hexc('#1f2022'),.55+.12*f+(tom-.5)*.5); cl=(tom>.93)[...,None]; cor=np.where(cl,cor*1.7,cor); z=.05*np.clip(e/2.2,0,1)**.6+.03*(tom-.5)+.05*f
+    man=np.clip(per(n,2.2,112)-.9,0,1); cor=mist(cor,hexc('#121214'),man*.6); tr=np.abs(per(n,1.5,113)); racha=np.clip(1-tr/.014,0,1)*(per(n,2.4,114)>.55); z=z-.14*racha; cor=mist(cor,hexc('#0c0c0d'),racha); rem=per(n,2.6,115)>1.35; b=nd.gaussian_filter(rem.astype(float),2,mode='wrap'); cor=mist(cor,hexc('#1b1b1d'),b*.55)
+    return foto('t-asfalto',z,cor,.72-.25*man,q=62)
+T={'mesa':mesa,'papel':papel,'couro':couro,'t-madeira':madeira,'t-pergaminho':pergaminho,'t-pedra':pedra,'t-areia':areia,'t-agua':agua,'t-grama':grama,'t-ladrilho':ladrilho,'t-concreto':concreto,'t-asfalto':asfalto}
 if __name__=='__main__':
     for k in sys.argv[1:] or T: t=time.time(); print(k,T[k](),'KB',round(time.time()-t),'s',flush=True)

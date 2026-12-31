@@ -74,6 +74,8 @@ def caixa_r(X,Y,lx,ly,r):  # distância com sinal até um retângulo de cantos r
     qx=np.abs(X)-lx+r; qy=np.abs(Y)-ly+r; return np.hypot(np.maximum(qx,0),np.maximum(qy,0))+np.minimum(np.maximum(qx,qy),0)-r
 def caixa_c(X,Y,lx,ly,r):  # cantos cortados para dentro, como etiqueta antiga
     d=np.maximum(np.abs(X)-lx,np.abs(Y)-ly); c=r-np.hypot(np.abs(X)-lx,np.abs(Y)-ly); return np.maximum(d,c)
+def caixa_d(X,Y,lx,ly,r):  # cantos em degraus, como letreiro de cinema antigo
+    ax,ay=np.abs(X)-lx,np.abs(Y)-ly; return np.maximum.reduce([ax,ay,np.minimum(ax+r,ay+r*.45),np.minimum(ax+r*.45,ay+r)])
 suave=lambda d,a,b: (lambda t:t*t*(3-2*t))(np.clip((d-a)/(b-a),0,1))
 borda=lambda d,l: np.sqrt(np.clip(1-np.clip(1+d/l,0,1)**2,0,1))  # quarto de círculo: 0 na beira, 1 depois de l para dentro
 cordao=lambda d,c,l: np.sqrt(np.clip(1-((d-c)/l)**2,0,1))      # filete meia-cana centrado em c

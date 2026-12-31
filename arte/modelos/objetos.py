@@ -24,7 +24,7 @@ def material(nome,cor,rug=.2,metal=0,verniz=0,trans=0,sub=None,manchas=None,ior=
     if manchas is not None:
         t=nt.nodes.new('ShaderNodeTexNoise'); t.inputs['Scale'].default_value=2.1; t.inputs['Detail'].default_value=6; t.inputs['Distortion'].default_value=2.4; r=nt.nodes.new('ShaderNodeValToRGB'); r.color_ramp.elements[0].position=.38; r.color_ramp.elements[1].position=.66; r.color_ramp.elements[0].color=(*cor,1); r.color_ramp.elements[1].color=(*manchas,1); co=nt.nodes.new('ShaderNodeTexCoord'); nt.links.new(co.outputs['Object'],t.inputs['Vector']); nt.links.new(t.outputs[0],r.inputs[0]); nt.links.new(r.outputs[0],p.inputs['Base Color'])
     return m
-FT={}
+FT={}; FONTE='gotisch'  # letra dos números; temas.py troca
 def dado(s,n,cor,manchas,R=1,num=None,pos=(0,0,0),face=None,giro=0,rot=None,ouro=None,cento=False):
     """Dado de resina marmorizada com números de latão. face = número que fica para cima."""
     v,fs=faces(n); me=bpy.data.meshes.new('d'); me.from_pydata([tuple(x) for x in v],[],[f[0] for f in fs]); me.update(); o=bpy.data.objects.new('d',me); s.collection.objects.link(o)
@@ -34,7 +34,7 @@ def dado(s,n,cor,manchas,R=1,num=None,pos=(0,0,0),face=None,giro=0,rot=None,ouro
     if n==10: rs=[str(i) for i in range(10)]
     if cento: rs=[f'{i}0' for i in range(10)]
     alvo=0
-    if 'g' not in FT or FT.get('c')!=bpy.context.scene.as_pointer(): FT['g']=bpy.data.fonts.load(BASE+'ft/gotisch.ttf'); FT['c']=bpy.context.scene.as_pointer()
+    if 'g' not in FT or FT.get('c')!=bpy.context.scene.as_pointer(): FT['g']=bpy.data.fonts.load(BASE+f'ft/{FONTE}.ttf'); FT['c']=bpy.context.scene.as_pointer()
     if face is not None:
         # o rótulo pedido vai para a face que o dado mostra (a de normal mais para +Z depois do giro)
         alvo=0; j=rs.index(face); rs[0],rs[j]=rs[j],rs[0]

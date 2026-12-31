@@ -11,6 +11,9 @@
     areia: { cor: "#cfa463", linha: "rgba(84,48,10,.42)", brilho: "rgba(255,246,214,.34)" },
     agua: { cor: "#1f5f80", linha: "rgba(2,20,34,.5)", brilho: "rgba(205,240,255,.2)" },
     madeira: { cor: "#7d4a28", linha: "rgba(22,8,2,.6)", brilho: "rgba(255,220,170,.16)" },
+    ladrilho: { cor: "#b9b1a0", linha: "rgba(28,22,16,.42)", brilho: "rgba(255,255,255,.12)" },
+    concreto: { cor: "#77766f", linha: "rgba(10,10,12,.5)", brilho: "rgba(255,255,255,.13)" },
+    asfalto: { cor: "#3c3d3f", linha: "rgba(0,0,0,.6)", brilho: "rgba(255,255,255,.12)" },
   };
   const TEXTURAS = new Map(); // figura de cada terreno, 800 px para 10 casas, sem emenda
   function textura(nome, chegou) {
@@ -19,7 +22,7 @@
     if (!t.ok) t.quem.add(chegou);
     return t.ok ? t.img : null;
   }
-  const LETRA = '"Grenze", Georgia, serif', LETREIRO = '"Grenze Gotisch", "Grenze", Georgia, serif';
+  const T = () => raiz.Temas.cores; // cores e letras da época da mesa
 
   const PARADO = raiz.matchMedia("(prefers-reduced-motion: reduce)");
 
@@ -143,10 +146,10 @@
       if (!m) return;
       if (!this.base) this.fazerBase();
       const s = C * this.esc, W = m.cols * s, H = m.lins * s;
-      x.save(); x.shadowColor = "rgba(0,0,0,.5)"; x.shadowBlur = 18; x.shadowOffsetY = 6; x.fillStyle = "#2b1409"; x.fillRect(this.ox, this.oy, W, H); x.restore();
+      x.save(); x.shadowColor = "rgba(0,0,0,.5)"; x.shadowBlur = 18; x.shadowOffsetY = 6; x.fillStyle = T().mesa; x.fillRect(this.ox, this.oy, W, H); x.restore();
       x.imageSmoothingEnabled = true;
       // Na folga da borda o terreno continua, mais escuro, para não parecer que a mesa acabou.
-      if (!this.solto()) { for (const i of [-1, 0, 1]) for (const j of [-1, 0, 1]) { const a = this.ox + i * W, b = this.oy + j * H; if ((i || j) && a < this.w && b < this.h && a + W > 0 && b + H > 0) x.drawImage(this.base, a, b, W, H); } if (this.ox > 0 || this.oy > 0 || this.ox + W < this.w || this.oy + H < this.h) { x.fillStyle = "rgba(40,24,12,.34)"; x.fillRect(0, 0, this.w, this.h); } }
+      if (!this.solto()) { for (const i of [-1, 0, 1]) for (const j of [-1, 0, 1]) { const a = this.ox + i * W, b = this.oy + j * H; if ((i || j) && a < this.w && b < this.h && a + W > 0 && b + H > 0) x.drawImage(this.base, a, b, W, H); } if (this.ox > 0 || this.oy > 0 || this.ox + W < this.w || this.oy + H < this.h) { x.fillStyle = T().veu; x.fillRect(0, 0, this.w, this.h); } }
       x.drawImage(this.base, this.ox, this.oy, W, H);
       const nevoa = () => {
         if (!m.nevoa) return;
@@ -185,14 +188,14 @@
       if (this.pontos.length || this.anima.size) this.pedir();
     }
     fantasma(p, s) { const x = this.x; x.globalAlpha = 0.3; x.fillStyle = p.cor; x.beginPath(); x.arc(this.ox + (p.x + p.tam / 2) * s, this.oy + (p.y + p.tam / 2) * s, s * p.tam * 0.4, 0, 7); x.fill(); x.globalAlpha = 1; }
-    metal(cx, cy, R) { const g = this.x.createLinearGradient(cx - R * 0.7, cy - R, cx + R * 0.7, cy + R); g.addColorStop(0, "#fff0bd"); g.addColorStop(0.3, "#d9a54c"); g.addColorStop(0.55, "#8a5716"); g.addColorStop(0.8, "#c8913b"); g.addColorStop(1, "#5e390c"); return g; }
+    metal(cx, cy, R) { const g = this.x.createLinearGradient(cx - R * 0.7, cy - R, cx + R * 0.7, cy + R); [0, 0.3, 0.55, 0.8, 1].forEach((k, i) => g.addColorStop(k, T().metal[i])); return g; }
     sombra(cx, cy, rx, ry, f) { const x = this.x; x.save(); x.translate(cx, cy); x.scale(rx, ry); const g = x.createRadialGradient(0, 0, 0, 0, 0, 1); g.addColorStop(0, `rgba(12,4,0,${f})`); g.addColorStop(0.62, `rgba(12,4,0,${f * 0.82})`); g.addColorStop(1, "rgba(12,4,0,0)"); x.fillStyle = g; x.beginPath(); x.arc(0, 0, 1, 0, 7); x.fill(); x.restore(); }
     barra(p, cx, y, l, a) {
       const x = this.x, k = Math.max(0, Math.min(1, p.vida.v / p.vida.max)), bx = cx - l / 2, cor = k > 0.5 ? ["#9be08a", "#2f8a36"] : k > 0.25 ? ["#ffdf8a", "#c67f0d"] : ["#ff9b81", "#a8140a"], b = Math.max(1, a * 0.28);
-      x.fillStyle = "#e6bb68"; x.fillRect(bx - b, y - b, l + 2 * b, a + 2 * b); x.fillStyle = "#6d4212"; x.fillRect(bx - b, y + a, l + 2 * b, b); x.fillStyle = "#210b03"; x.fillRect(bx, y, l, a);
+      const [aro, breu, fundo] = T().vida; x.fillStyle = aro; x.fillRect(bx - b, y - b, l + 2 * b, a + 2 * b); x.fillStyle = breu; x.fillRect(bx - b, y + a, l + 2 * b, b); x.fillStyle = fundo; x.fillRect(bx, y, l, a);
       const g = x.createLinearGradient(0, y, 0, y + a); g.addColorStop(0, cor[0]); g.addColorStop(0.45, cor[1]); g.addColorStop(1, cor[1]); x.fillStyle = g; x.fillRect(bx, y, l * k, a);
     }
-    conta(n, cx, cy, r) { const x = this.x; x.fillStyle = "#e6bb68"; x.beginPath(); x.arc(cx, cy, r * 1.14, 0, 7); x.fill(); const g = x.createRadialGradient(cx - r * 0.35, cy - r * 0.4, 0, cx, cy, r); g.addColorStop(0, "#5fb8a6"); g.addColorStop(0.5, "#1c6a5c"); g.addColorStop(1, "#0a3a32"); x.fillStyle = g; x.beginPath(); x.arc(cx, cy, r, 0, 7); x.fill(); x.fillStyle = "#fff6e0"; x.font = `700 ${r * 1.5}px ${LETREIRO}`; x.textAlign = "center"; x.textBaseline = "middle"; x.fillText(n, cx, cy + r * 0.06); }
+    conta(n, cx, cy, r) { const x = this.x, [aro, c1, c2, c3, letra] = T().conta; x.fillStyle = aro; x.beginPath(); x.arc(cx, cy, r * 1.14, 0, 7); x.fill(); const g = x.createRadialGradient(cx - r * 0.35, cy - r * 0.4, 0, cx, cy, r); g.addColorStop(0, c1); g.addColorStop(0.5, c2); g.addColorStop(1, c3); x.fillStyle = g; x.beginPath(); x.arc(cx, cy, r, 0, 7); x.fill(); x.fillStyle = letra; x.font = `700 ${r * 1.5}px ${T().letreiro}`; x.textAlign = "center"; x.textBaseline = "middle"; x.fillText(n, cx, cy + r * 0.06); }
     peca(p, gx, gy, s, noAr, alto = 0) {
       const x = this.x, R = s * p.tam * 0.42, cx = this.ox + (gx + p.tam / 2) * s, chao = this.oy + (gy + p.tam / 2) * s, cy = chao - alto * s;
       if (p.boneco) return this.miniatura(p, cx, chao, alto * s, s, R, noAr);
@@ -200,17 +203,17 @@
       x.save();
       if (p.oculta) x.globalAlpha = 0.5;
       this.sombra(cx + R * 0.1, cy + R * (noAr ? 0.55 : 0.2), R * 1.22, R * 1.16, 0.6);
-      if (this.info.vez && this.info.vez === p.fid) { const g = x.createRadialGradient(cx, cy, R * 0.9, cx, cy, R * 1.45); g.addColorStop(0, "#ffd45c"); g.addColorStop(0.45, "rgba(255,196,60,.75)"); g.addColorStop(1, "rgba(255,196,60,0)"); x.fillStyle = g; x.beginPath(); x.arc(cx, cy, R * 1.45, 0, 7); x.fill(); }
+      if (this.info.vez && this.info.vez === p.fid) { const g = x.createRadialGradient(cx, cy, R * 0.9, cx, cy, R * 1.45); const v = T().vez; g.addColorStop(0, `rgb(${v})`); g.addColorStop(0.45, `rgba(${v},.75)`); g.addColorStop(1, `rgba(${v},0)`); x.fillStyle = g; x.beginPath(); x.arc(cx, cy, R * 1.45, 0, 7); x.fill(); }
       // Ficha de latão: a grossura aparece embaixo, o aro na cor do dono, a figura no meio.
-      x.fillStyle = "#4f2f0a"; x.beginPath(); x.arc(cx, cy + R * 0.09, R, 0, 7); x.fill(); x.fillStyle = this.metal(cx, cy, R); x.beginPath(); x.arc(cx, cy, R, 0, 7); x.fill();
+      x.fillStyle = T().grosso; x.beginPath(); x.arc(cx, cy + R * 0.09, R, 0, 7); x.fill(); x.fillStyle = this.metal(cx, cy, R); x.beginPath(); x.arc(cx, cy, R, 0, 7); x.fill();
       x.fillStyle = p.cor; x.beginPath(); x.arc(cx, cy, R * 0.91, 0, 7); x.fill();
       const img = this.imagem(p.retrato), r = R * 0.78;
       x.save(); x.beginPath(); x.arc(cx, cy, r, 0, 7); x.clip();
       if (img) { const k = Math.max(2 * r / img.width, 2 * r / img.height); x.drawImage(img, cx - img.width * k / 2, cy - img.height * k / 2, img.width * k, img.height * k); }
       else {
         const g = x.createRadialGradient(cx - r * 0.4, cy - r * 0.5, 0, cx, cy, r * 1.1); g.addColorStop(0, "rgba(255,255,255,.34)"); g.addColorStop(0.5, "rgba(255,255,255,.02)"); g.addColorStop(1, "rgba(0,0,0,.34)"); x.fillStyle = g; x.fillRect(cx - r, cy - r, 2 * r, 2 * r);
-        const t = raiz.iniciais ? raiz.iniciais(p.nome) : p.nome.slice(0, 2); x.font = `700 ${R * 0.92}px ${LETREIRO}`; x.textAlign = "center"; x.textBaseline = "middle";
-        x.fillStyle = "rgba(0,0,0,.5)"; x.fillText(t, cx, cy + R * 0.1); x.fillStyle = "#fff2cf"; x.fillText(t, cx, cy + R * 0.05);
+        const t = raiz.iniciais ? raiz.iniciais(p.nome) : p.nome.slice(0, 2); x.font = `700 ${R * 0.92}px ${T().letreiro}`; x.textAlign = "center"; x.textBaseline = "middle";
+        x.fillStyle = "rgba(0,0,0,.5)"; x.fillText(t, cx, cy + R * 0.1); x.fillStyle = T().letra; x.fillText(t, cx, cy + R * 0.05);
       }
       x.restore();
       x.strokeStyle = this.metal(cx, cy, r); x.lineWidth = Math.max(1, R * 0.07); if (p.oculta) x.setLineDash([4, 4]); x.beginPath(); x.arc(cx, cy, r, 0, 7); x.stroke(); x.setLineDash([]);
@@ -232,19 +235,19 @@
       x.restore();
       if (s > 22 || noAr) this.placa(p.nome, cx, by + R * 0.62 + 15, Math.max(4, Math.floor(s * p.tam * 1.7 / 7)));
     }
-    brilhoNoChao(cx, cy, R) { const x = this.x; x.save(); x.translate(cx, cy); x.scale(1, 0.42); const g = x.createRadialGradient(0, 0, R * 0.9, 0, 0, R * 1.9); g.addColorStop(0, "rgba(255,206,84,.95)"); g.addColorStop(1, "rgba(255,196,60,0)"); x.fillStyle = g; x.beginPath(); x.arc(0, 0, R * 1.9, 0, 7); x.fill(); x.restore(); }
-    // Plaquinha de couro com filete de latão.
+    brilhoNoChao(cx, cy, R) { const x = this.x; x.save(); x.translate(cx, cy); x.scale(1, 0.42); const g = x.createRadialGradient(0, 0, R * 0.9, 0, 0, R * 1.9); g.addColorStop(0, `rgba(${T().vez},.95)`); g.addColorStop(1, `rgba(${T().vez},0)`); x.fillStyle = g; x.beginPath(); x.arc(0, 0, R * 1.9, 0, 7); x.fill(); x.restore(); }
+    // Plaquinha de couro com filete de latão, ou o que a época usar.
     placa(t, cx, cy, max = 24) {
-      const x = this.x; x.font = `600 14.5px ${LETRA}`; if (t.length > max) { const n = (/ \d+$/.exec(t) || [""])[0]; t = t.slice(0, max - 1 - n.length).trim() + "…" + n; } // o número no fim distingue monstros iguais
-      const l = x.measureText(t).width + 16, a = 20, e = cx - l / 2, c = cy - a / 2, k = 4;
+      const x = this.x; x.font = `600 14.5px ${T().texto}`; if (t.length > max) { const n = (/ \d+$/.exec(t) || [""])[0]; t = t.slice(0, max - 1 - n.length).trim() + "…" + n; } // o número no fim distingue monstros iguais
+      const l = x.measureText(t).width + 16, a = 20, e = cx - l / 2, c = cy - a / 2, k = T().canto;
       x.beginPath(); x.moveTo(e + k, c); x.lineTo(e + l - k, c); x.lineTo(e + l, c + k); x.lineTo(e + l, c + a - k); x.lineTo(e + l - k, c + a); x.lineTo(e + k, c + a); x.lineTo(e, c + a - k); x.lineTo(e, c + k); x.closePath();
-      x.fillStyle = "rgba(43,18,8,.92)"; x.fill(); x.strokeStyle = "#c8913b"; x.lineWidth = 1.2; x.stroke();
-      x.fillStyle = "#ffeec8"; x.textAlign = "center"; x.textBaseline = "middle"; x.fillText(t, cx, cy + 0.5);
+      x.fillStyle = T().placa; x.fill(); x.strokeStyle = T().filete; x.lineWidth = 1.2; x.stroke();
+      x.fillStyle = T().escrita; x.textAlign = "center"; x.textBaseline = "middle"; x.fillText(t, cx, cy + 0.5);
     }
     regua(a, b, s) {
       const x = this.x, p = (q) => [this.ox + q[0] * s, this.oy + q[1] * s], [ax, ay] = p(a), [bx, by] = p(b);
-      x.lineCap = "round"; x.strokeStyle = "rgba(43,18,8,.85)"; x.lineWidth = 7; x.beginPath(); x.moveTo(ax, ay); x.lineTo(bx, by); x.stroke(); x.strokeStyle = "#ffd98a"; x.lineWidth = 3; x.setLineDash([9, 7]); x.stroke(); x.setLineDash([]); x.lineCap = "butt";
-      for (const [q, w] of [[ax, ay], [bx, by]]) { x.fillStyle = "#2b1208"; x.beginPath(); x.arc(q, w, 6.5, 0, 7); x.fill(); x.fillStyle = "#ffd98a"; x.beginPath(); x.arc(q, w, 4, 0, 7); x.fill(); }
+      x.lineCap = "round"; x.strokeStyle = T().breu; x.lineWidth = 7; x.beginPath(); x.moveTo(ax, ay); x.lineTo(bx, by); x.stroke(); x.strokeStyle = T().traco; x.lineWidth = 3; x.setLineDash([9, 7]); x.stroke(); x.setLineDash([]); x.lineCap = "butt";
+      for (const [q, w] of [[ax, ay], [bx, by]]) { x.fillStyle = T().ponta; x.beginPath(); x.arc(q, w, 6.5, 0, 7); x.fill(); x.fillStyle = T().traco; x.beginPath(); x.arc(q, w, 4, 0, 7); x.fill(); }
       const n = Math.round(Math.max(Math.abs(a[0] - b[0]), Math.abs(a[1] - b[1])));
       const md = /^\s*([\d.,]+)\s*(.*)$/.exec(this.m.medida || ""), v = md ? Number(md[1].replace(",", ".")) : NaN;
       this.placa(`${n} ${n === 1 ? "casa" : "casas"}${Number.isFinite(v) ? ` · ${(n * v).toLocaleString("pt-BR")} ${md[2]}` : ""}`, (ax + bx) / 2, Math.min(ay, by) - 18);

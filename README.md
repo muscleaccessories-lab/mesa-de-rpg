@@ -18,6 +18,7 @@ Uma mesa de RPG no navegador: um mestre e até seis jogadores, cada um no seu ap
 - **Ataques na ficha:** acerto e dano a um toque, em todos os sistemas.
 - **Mapa quadriculado:** cobre a mesa inteira em qualquer aparelho (30 x 30 casas, ajustável no Escudo), com peças, régua, marcador, névoa e imagem própria de fundo.
 - **Som:** trilha do YouTube tocando para todos e efeitos sonoros, inclusive com o iPhone no modo silencioso (iOS 17 em diante; nos anteriores, com uma faixa muda). A aba Som tem **Testar o som** e a opção de respeitar o silencioso.
+- **Visual que acompanha o jogo:** D&D e os outros de fantasia ficam na mesa de madeira e latão; Chamado de Cthulhu e Blades in the Dark vão para os anos 1920; Ordem Paranormal, Vampiro, Shadowrun, Cyberpunk e Star Wars ficam com um visual escuro. O mestre pode trocar no Escudo.
 - **22 sistemas prontos,** mais o modo livre: D&D 5e, Pathfinder 2e, Tormenta20, Old Dragon 2, Chamado de Cthulhu, Vampiro, Ordem Paranormal, 3DeT Victory, Fate, PbtA, Blades in the Dark, Savage Worlds, Cyberpunk RED, Shadowrun e outros.
 
 ## Como jogar
@@ -46,8 +47,10 @@ Site estático, sem servidor próprio e sem etapa de montagem. A cada publicaç�
 | `js/criador.js` | Criador de personagem e troca de visual. |
 | `js/bestiario.js` | Telas de monstros, classes, ataques, Sanidade e regras. |
 | `js/app.js` | Telas. |
+| `js/temas.js` | Qual visual cada sistema usa (fantasia, anos 1920 ou sombrio) e as cores que o mapa e os dados pintam. |
 | `css/mesa.css`, `css/jogo.css` | O primeiro posiciona; o segundo dá o material: madeira, latão, esmalte, couro e papel. |
-| `arte/` | Botões, selo, moldura, moedas, dados, texturas e cena de entrada, já no tamanho de uso. |
+| `css/temas.css` | O que muda nos visuais dos anos 1920 e sombrio. |
+| `arte/` | Botões, selo, moldura, moedas, dados, texturas e cena de entrada, já no tamanho de uso. `arte/anos20/` e `arte/sombrio/` têm as mesmas peças, com os mesmos nomes, nos outros visuais. |
 | `arte/modelos/` | Os modelos 3D de onde essas figuras saem. |
 
 ## Refazer a arte
@@ -61,6 +64,11 @@ node glifos.cjs && node logo.cjs && node ficha.cjs   # desenhos de base (Playwri
 python botoes.py && python texturas.py && node cena.cjs
 python objetos.py d4 d6 d8 d10 d12 d20 d100 logo capa larga
 python final.py ../ && python nevoa.py ../t-nevoa.webp && python icone.py
+# os outros visuais; letras.py recebe a pasta com os pacotes @fontsource das fontes (só para refazer as letras)
+python letras.py ../../node_modules/@fontsource
+for n in letreiro-1920:limelight estencil-800:estencil; do python -c "import sys; from fontTools.ttLib import TTFont as T; a,b=sys.argv[1].split(':'); f=T(f'../../fontes/{a}.woff2'); f.flavor=None; f.save(f'trabalho/ft/{b}.ttf')" $n; done
+python temas.py anos20 && python final.py ../anos20/ out-anos20
+python temas.py sombrio && python final.py ../sombrio/ out-sombrio
 ```
 
 `python botoes.py bt-forte` refaz só uma peça. O letreiro traz o nome provisório: para trocar, `node logo.cjs "Outro nome"` e `python objetos.py logo`.
@@ -74,6 +82,7 @@ node tests/direta.cjs   # conexão direta com o servidor fora do ar
 node tests/telas.cjs    # cada sistema na tela do iPhone
 node tests/cthulhu.cjs  # investigador, monstros, classes, ataques e Sanidade
 node tests/criador.cjs  # criador de personagem e miniaturas no tabuleiro
+node tests/temas.cjs    # o visual acompanha o sistema em todos os aparelhos
 node tests/quadro.cjs   # quadriculado cobrindo a tela em iPhone, iPad e computador
 node tests/som.cjs      # sons, modo silencioso e trilha no iPhone simulado
 ```
@@ -84,4 +93,4 @@ Todos menos o primeiro usam Playwright e um servidor MQTT local (`aedes` e `ws`;
 
 - Regras de D&D: System Reference Document 5.2.1, © Wizards of the Coast LLC, [CC-BY-4.0](https://creativecommons.org/licenses/by/4.0/legalcode).
 - Os créditos e avisos dos outros sistemas aparecem dentro da mesa, em **Escudo**. Os nomes pertencem aos seus donos; este projeto não é oficial de nenhum deles e não traz textos dos livros.
-- Fontes Grenze e Grenze Gotisch, licença OFL (`fontes/`). A arte de `arte/` foi feita para este projeto. MQTT.js, licença MIT.
+- Fontes Grenze, Grenze Gotisch, Limelight, Gupter, Big Shoulders Stencil, Barlow Semi Condensed e VT323, licença OFL (`fontes/`). As cinco últimas foram ajustadas em tamanho e, como a licença pede, renomeadas. A arte de `arte/` foi feita para este projeto. MQTT.js, licença MIT.

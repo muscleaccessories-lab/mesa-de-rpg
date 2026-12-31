@@ -2,8 +2,8 @@ import os,sys; sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 # 1 px de tela = 6 px do relevo; a foto sai em 3 px por px de tela
 E=6
-def botao(nome,fundo,rug_f,aro=LATAO,aro_px=3.2,raio=7,lado=56,forma='c',verniz=1,arq=.0,metal_f=0,cravo=False,filete=None,sem=1,tex=None,luz=(.5,1.15)):
-    n=lado*E; X,Y=malha(n,n); d=(caixa_c if forma=='c' else caixa_r)(X,Y,n/2-2*E,n/2-2*E,raio*E)
+def botao(nome,fundo,rug_f,aro=LATAO,aro_px=3.2,raio=7,lado=56,forma='c',verniz=1,arq=.0,metal_f=0,cravo=False,filete=None,sem=1,tex=None,luz=(.5,1.15),aro_rug=.24):
+    n=lado*E; X,Y=malha(n,n); d={'c':caixa_c,'d':caixa_d,'r':caixa_r}[forma](X,Y,n/2-2*E,n/2-2*E,raio*E)
     alfa=1-suave(d,-1,1.2); w=aro_px*E
     z=borda(d,w*.5)*.10                                             # aro
     z=np.where(d<-w*.5,.10-.0*d,z); vale=suave(-d,w*.95,w*1.25)
@@ -11,7 +11,7 @@ def botao(nome,fundo,rug_f,aro=LATAO,aro_px=3.2,raio=7,lado=56,forma='c',verniz=
     miolo=suave(-d,w*1.25,w*1.25+5*E); z=z+vale*miolo*(.055+arq)        # miolo abaulado
     cor=np.ones((n,n,3))*fundo; r=np.full((n,n),rug_f); met=np.full((n,n),float(metal_f))
     if tex is not None: cor,z,r=tex(X,Y,cor,z,r,vale)
-    m=1-vale; cor=pinta(cor,m,aro); met=met*(1-m)+m; r=r*(1-m)+m*(.24+.05*ruido(n,n,30,sem))
+    m=1-vale; cor=pinta(cor,m,aro); met=met*(1-m)+m; r=r*(1-m)+m*(aro_rug+.05*ruido(n,n,30,sem))
     if filete is not None:
         f=cordao(-d,w*1.25+3.4*E,.55*E); z=z+f*.018; mm=np.clip(f*1.5,0,1); cor=pinta(cor,mm,filete); met=met*(1-mm)+mm; r=r*(1-mm)+.26*mm
     if cravo:  # um cravo de latão em cada canto recortado

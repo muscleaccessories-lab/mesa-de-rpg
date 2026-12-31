@@ -10,7 +10,8 @@
   const MAX_JOGADORES = 6;
   const MAX_MENSAGENS = 1500;
   const CORES = ["#d8402f", "#2b6fd6", "#e0a100", "#7b4bc4", "#1f9d74", "#d9628f"];
-  const FUNDOS = ["pergaminho", "pedra", "grama", "areia", "agua", "madeira"];
+  const FUNDOS = ["pergaminho", "pedra", "grama", "areia", "agua", "madeira", "ladrilho", "concreto", "asfalto"];
+  const VISUAIS = ["fantasia", "anos20", "sombrio"]; // js/temas.js; vazio quer dizer "o do sistema"
   const EFEITOS = ["espada", "porta", "trovao", "tambor", "moedas", "magia", "rugido", "sino", "passos", "vitoria"];
   const CHAVE = /^[A-Za-z0-9_-]{1,40}$/;
   const BLOB = /^[a-f0-9]{32}$/;
@@ -58,12 +59,12 @@
 
   const tem = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
 
-  function novoEstado({ nome, mestre, sistemaId, codigo }) {
+  function novoEstado({ nome, mestre, sistemaId, codigo, fundo }) {
     return {
       versao: 3, codigo, nome: texto(nome, 60).trim() || "Nossa mesa", mestre: texto(mestre, 24).trim() || "Mestre",
-      sistemaId: Sistemas.obter(sistemaId) ? sistemaId : "livre", trancada: false,
+      sistemaId: Sistemas.obter(sistemaId) ? sistemaId : "livre", visual: "", trancada: false,
       jogadores: {}, removidos: [], fichas: {},
-      mapa: { fundo: "pergaminho", imagem: null, cols: LADO, lins: LADO, grade: true, medida: "1,5 m", nevoa: false, abertas: {}, pecas: [] },
+      mapa: { fundo: FUNDOS.includes(fundo) ? fundo : "pergaminho", imagem: null, cols: LADO, lins: LADO, grade: true, medida: "1,5 m", nevoa: false, abertas: {}, pecas: [] },
       turnos: { ativo: false, rodada: 1, vez: null, ordem: [] },
       relogios: [], audio: { video: null, tocando: false, pos: 0, em: 0, repetir: true },
       cena: null, baralho: { tipo: null, restam: [] }, notas: "", chat: [], proxima: 1,
@@ -251,7 +252,7 @@
       const turnos = { ...e.turnos, ordem: e.turnos.ordem.filter((o) => mestre || !some(o)).map((o) => ({ ...o, oculta: some(o) })) };
       if (!mestre && turnos.vez && !turnos.ordem.some((o) => o.id === turnos.vez)) turnos.vez = "oculta";
       const v = {
-        mesa: { nome: e.nome, mestre: e.mestre, sistemaId: e.sistemaId, trancada: e.trancada, jogadores, classes: e.classes.filter((c) => c.sid === e.sistemaId) },
+        mesa: { nome: e.nome, mestre: e.mestre, sistemaId: e.sistemaId, visual: e.visual || "", trancada: e.trancada, jogadores, classes: e.classes.filter((c) => c.sid === e.sistemaId) },
         fichas, mapa: { ...e.mapa, abertas: mestre || e.mapa.nevoa ? e.mapa.abertas : {}, pecas }, turnos,
         relogios: e.relogios.filter((r) => mestre || !r.oculto), audio: e.audio, cena: e.cena,
       };
@@ -548,6 +549,7 @@
         if (!Sistemas.obter(a.sistemaId)) recusar("Sistema desconhecido.");
         e.sistemaId = a.sistemaId;
       }
+      if (a.visual != null) { if (a.visual !== "" && !VISUAIS.includes(a.visual)) recusar("Visual desconhecido."); e.visual = a.visual; }
     },
     "jogador.remover"(_q, a) {
       const j = this.e.jogadores[a.pid];
@@ -688,6 +690,6 @@
     cena(_q, a) { this.e.cena = a.imagem ? { imagem: blob(a.imagem), titulo: texto(a.titulo, 100) } : null; },
   };
 
-  const Modulo = { LADO, Mesa, Recusa, novoEstado, novaFicha, id, CORES, FUNDOS, EFEITOS, MAX_JOGADORES };
+  const Modulo = { LADO, Mesa, Recusa, novoEstado, novaFicha, id, CORES, FUNDOS, VISUAIS, EFEITOS, MAX_JOGADORES };
   if (typeof module !== "undefined" && module.exports) module.exports = Modulo; else raiz.MesaRPG = Modulo;
 })(typeof window !== "undefined" ? window : globalThis);

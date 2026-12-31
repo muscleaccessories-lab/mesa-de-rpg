@@ -98,7 +98,7 @@
     return ctx.createPattern(veios, "repeat");
   }
   function desenharDado(ctx, d, M, x, y, R, alfa) {
-    const s = forma(d.n), vs = s.vs.map((v) => apl(M, v)), base = rgb(d.cor), veio = marmore(ctx);
+    const T = raiz.Temas.cores, s = forma(d.n), vs = s.vs.map((v) => apl(M, v)), base = rgb(d.cor).map((c) => c * T.dado.fundo), veio = marmore(ctx);
     const claro = base[0] * 0.3 + base[1] * 0.59 + base[2] * 0.11 > 150;
     ctx.save(); ctx.globalAlpha = alfa; ctx.translate(x, y); ctx.lineJoin = "round";
     s.faces.forEach((f, i) => {
@@ -109,7 +109,7 @@
       face();
       // Cada face clareia para o lado da luz; a que espelha a luz ganha o reflexo da resina polida.
       const g = ctx.createLinearGradient((c[0] - 0.42) * R, (-c[1] - 0.5) * R, (c[0] + 0.42) * R, (-c[1] + 0.5) * R); g.addColorStop(0, tom(base, Math.min(1.34, k * 1.2))); g.addColorStop(1, tom(base, k * 0.74)); ctx.fillStyle = g; ctx.fill();
-      ctx.save(); ctx.transform(u[0], -u[1], -v[0], v[1], c[0] * R, -c[1] * R); ctx.scale(R / 78, R / 78); ctx.translate(i * 37, i * 53); ctx.fillStyle = veio; ctx.fill(); ctx.restore();
+      ctx.save(); ctx.transform(u[0], -u[1], -v[0], v[1], c[0] * R, -c[1] * R); ctx.scale(R / 78, R / 78); ctx.translate(i * 37, i * 53); ctx.fillStyle = veio; ctx.globalAlpha = alfa * T.dado.veio; ctx.fill(); ctx.restore();
       if (brilho > 0.02) { const b = ctx.createLinearGradient((c[0] - 0.4) * R, (-c[1] - 0.45) * R, (c[0] + 0.2) * R, (-c[1] + 0.3) * R); b.addColorStop(0, `rgba(255,248,232,${0.62 * brilho})`); b.addColorStop(1, "rgba(255,248,232,0)"); ctx.fillStyle = b; ctx.fill(); }
       ctx.strokeStyle = tom(base, k * 0.62); ctx.lineWidth = Math.max(1, R * 0.05); ctx.stroke();
       ctx.save(); ctx.globalAlpha = alfa * 0.75; ctx.strokeStyle = tom(base, Math.min(1.72, k + 0.62)); ctx.lineWidth = Math.max(0.7, R * 0.022); ctx.stroke(); ctx.restore();
@@ -118,11 +118,11 @@
       ctx.save();
       ctx.transform(u[0], -u[1], -v[0], v[1], c[0] * R, -c[1] * R);
       const tam = f.r * R * (t.length > 2 ? 0.95 : t.length > 1 ? 1.24 : 1.5), alto = tam * 0.05;
-      ctx.font = `700 ${tam}px "Grenze Gotisch", "Grenze", Georgia, serif`;
+      ctx.font = `700 ${tam}px ${T.letreiro}`;
       ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.globalAlpha = alfa * Math.min(1, n[2] * 1.6);
       // Número entalhado e pintado: a sombra do corte em cima, a tinta por cima dela.
       const escreve = (cor, z) => { ctx.fillStyle = cor; ctx.fillText(t, z, alto + z); if ((t === "6" || t === "9") && d.n > 6) ctx.fillRect(-tam * 0.2 + z, tam * 0.42 + z, tam * 0.4, tam * 0.07); };
-      escreve(claro ? "rgba(255,250,235,.7)" : "rgba(20,4,0,.55)", claro ? tam * 0.025 : -tam * 0.03); escreve(claro ? "#4a1f0b" : "#ffe3a0", 0);
+      escreve(claro ? "rgba(255,250,235,.7)" : "rgba(20,4,0,.55)", claro ? tam * 0.025 : -tam * 0.03); escreve(claro ? T.dado.numeroEscuro : T.dado.numero, 0);
       ctx.restore();
     });
     ctx.restore();
@@ -176,7 +176,7 @@
           const p = rapido ? 1 : Math.min(1, t / d.dur), e = 1 - Math.pow(1 - p, 3), alt = Math.abs(Math.cos(p * Math.PI * 2.5)) * Math.pow(1 - p, 1.6) * R * 3.2;
           const px = d.x0 + (d.x - d.x0) * e, py = d.y0 + (d.y - d.y0) * e, M = mul(eixo(d.e, (1 - e) * d.voltas), d.fim);
           mancha(x, px + alt * 0.3 + R * 0.16, py + R * 0.42, R * (1.22 + alt / R * 0.16), R * (0.94 + alt / R * 0.1), "14,4,0", (0.62 - Math.min(0.3, alt / R * 0.1)) * alfa);
-          if (parou && d.brilho) mancha(x, px, py, R * 1.7, R * 1.7, "255,205,84", 0.95 * alfa);
+          if (parou && d.brilho) mancha(x, px, py, R * 1.7, R * 1.7, raiz.Temas.cores.vez, 0.95 * alfa);
           desenharDado(x, d, M, px, py - alt, R, alfa * (parou && d.apagado ? 0.38 : 1));
         }
         if (!parou && t >= fimRolar) { parou = true; j.aoParar(); }

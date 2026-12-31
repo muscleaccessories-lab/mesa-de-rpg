@@ -135,7 +135,7 @@
 
   // ---------- capa ----------
   async function capa(aviso) {
-    S = null; $("jogo").hidden = true; $("capa").hidden = false; document.title = "Távola, mesa de RPG online";
+    S = null; Temas.vestir("fantasia"); $("jogo").hidden = true; $("capa").hidden = false; document.title = "Távola, mesa de RPG online";
     const eu = (await Guarda.ler("eu", "perfil").catch(() => null)) || {};
     const lista = ((await Guarda.todos("mesas").catch(() => null)) || []).filter((m) => m && m.estado).sort((a, b) => b.em - a.em);
     const m = /^#([A-Z0-9]{8})(?:\.([a-f0-9]{16}))?$/i.exec(location.hash);
@@ -174,10 +174,10 @@
     const nome = h("input", { maxlength: 60, placeholder: "Ex.: Campanha de quinta" });
     const nota = h("p", { class: "nota" });
     const lista = h("select", { onchange: () => { escolhido = lista.value; mostrar(); } }, Sistemas.lista.slice().sort((a, b) => (a.id === "livre" ? 1 : b.id === "livre" ? -1 : a.nome.localeCompare(b.nome, "pt-BR"))).map((s) => h("option", { value: s.id, selected: s.id === escolhido }, s.nome)));
-    const mostrar = () => { const s = Sistemas.obter(escolhido); nota.textContent = `Dados: ${s.dados.join(", ")}. ${s.turnos || ""}`; }; mostrar();
-    folha("Nova mesa", [campo("Nome da mesa", nome), campo("Sistema de RPG", lista), nota, h("p", { class: "nota" }, "A mesa fica guardada neste aparelho, e ele precisa ficar com a Távola aberta durante o jogo.")], [{ t: "Abrir a mesa", c: "forte", f: async () => {
+    const mostrar = () => { const s = Sistemas.obter(escolhido); nota.textContent = `Dados: ${s.dados.join(", ")}. ${s.turnos || ""}`; if (d) Temas.provar(d, Temas.de(escolhido)); }; let d = null; mostrar();
+    d = folha("Nova mesa", [campo("Nome da mesa", nome), campo("Sistema de RPG", lista), nota, h("p", { class: "nota" }, "A mesa fica guardada neste aparelho, e ele precisa ficar com a Távola aberta durante o jogo.")], [{ t: "Abrir a mesa", c: "forte", f: async () => {
       Som.ligar();
-      const est = window.MesaRPG.novoEstado({ nome: nome.value, mestre: meuNome, sistemaId: escolhido, codigo: Rede.criarCodigo() });
+      const est = window.MesaRPG.novoEstado({ nome: nome.value, mestre: meuNome, sistemaId: escolhido, fundo: Temas.fundoDe(escolhido), codigo: Rede.criarCodigo() });
       await abrirMesa({ estado: est, identidade: await Rede.criarIdentidade() });
     } }]);
   }
@@ -245,6 +245,8 @@
     if (!S || !S.visao) return;
     sobrepor(); esperando();
     const v = V(), o = daVez();
+    // A mesa troca de época junto com o sistema: tudo o que tem figura é refeito.
+    if (Temas.vestir(Temas.de(v.mesa.sistemaId, v.mesa.visual), () => mapa.pedir())) { esquecerChaves(); abaChave = ""; ui.chatCanal = null; }
     document.title = v.mesa.nome + " · Távola";
     for (const p of v.mapa.pecas) { p.antesX = p.x; p.antesY = p.y; }
     mapa.dados(v.mapa, { mestre: S.mestre, quem: S.mestre ? null : S.quem, vez: o && o.fid });
@@ -313,8 +315,8 @@
     if (!S) return;
     const total = S.visao ? canais().reduce((s, [c]) => s + naoLidas(c), 0) : 0, k = [ui.aba, total, S.mestre, larga.matches].join();
     if (k === abaChave && $("abas").children.length) return; abaChave = k;
-    const uma = (id, nome, i) => h("button", { type: "button", class: (ui.aba === id || (larga.matches && ui.aba === "mesa" && id === "chat")) ? "ativa" : "", dados: { aba: id }, onclick: () => aba(id) }, h("img", { src: `arte/ic-${i}.webp`, alt: "", width: 50, height: 50 }), h("span", {}, nome), id === "chat" && total ? h("i", { class: "bolha", "aria-label": `${total} não lidas` }, total > 99 ? "99+" : total) : null);
-    $("abas").replaceChildren(...[larga.matches ? null : uma("mesa", "Mesa", "mesa"), uma("chat", "Chat", "chat"), h("button", { type: "button", id: "rolar", "aria-label": "Rolar dados", onclick: () => abrirDados() }, h("img", { src: "arte/selo.webp", alt: "", width: 84, height: 84 })), uma("ficha", S.mestre ? "Fichas" : "Ficha", "ficha"), S.mestre ? uma("mestre", "Escudo", "escudo") : null, uma("som", "Som", "som")].filter(Boolean));
+    const uma = (id, nome, i) => h("button", { type: "button", class: (ui.aba === id || (larga.matches && ui.aba === "mesa" && id === "chat")) ? "ativa" : "", dados: { aba: id }, onclick: () => aba(id) }, h("img", { src: Temas.arte("ic-" + i), alt: "", width: 50, height: 50 }), h("span", {}, nome), id === "chat" && total ? h("i", { class: "bolha", "aria-label": `${total} não lidas` }, total > 99 ? "99+" : total) : null);
+    $("abas").replaceChildren(...[larga.matches ? null : uma("mesa", "Mesa", "mesa"), uma("chat", "Chat", "chat"), h("button", { type: "button", id: "rolar", "aria-label": "Rolar dados", onclick: () => abrirDados() }, h("img", { src: Temas.arte("selo"), alt: "", width: 84, height: 84 })), uma("ficha", S.mestre ? "Fichas" : "Ficha", "ficha"), S.mestre ? uma("mestre", "Escudo", "escudo") : null, uma("som", "Som", "som")].filter(Boolean));
   }
   function aba(id) {
     ui.aba = id; const ver = larga.matches && id === "mesa" ? "chat" : id;
@@ -472,7 +474,7 @@
   }
   function mensagem(m, nova) {
     if (m.tipo === "aviso") return h("p", { class: "msg-aviso" }, m.texto);
-    const cor = corDe(m.de), topo = h("div", { class: "msg-topo" }, h("b", { estilo: { color: cor } }, m.nome), h("time", {}, hora(m.em)));
+    const cor = corDe(m.de), topo = h("div", { class: "msg-topo" }, h("b", { estilo: { color: Temas.legivel(cor) } }, m.nome), h("time", {}, hora(m.em)));
     if (m.tipo === "carta") return h("div", { class: "msg" }, topo, h("div", { class: "msg-rol" }, h("span", { class: "rot" }, `Carta do baralho, restam ${m.restam}`), h("strong", {}, m.carta)));
     if (m.tipo === "rolagem") {
       const r = m.res, dados = r.grupos.flatMap((g) => g.dados.map((d) => h("i", { class: "dado" + (d.mantido ? "" : " fora") + (d.sucesso === true ? " bom" : "") + (g.papel ? " papel" : ""), dados: { l: g.dado === "dF" ? 6 : g.lados || 0 }, title: g.dado + (g.papel ? ", " + g.papel : "") }, d.simbolos ? (d.simbolos.map((s) => Dados3D.SIMBOLO[s] || s).join("") || "–") : g.dado === "dF" ? (d.v > 0 ? "+" : d.v < 0 ? "−" : "0") : d.v))).slice(0, 60);
@@ -529,7 +531,7 @@
     if (op.aberta) { const e = lista.querySelector(".aberta"); if (e) e.scrollIntoView({ block: "center" }); }
   }
   function formaDado(t) {
-    if (/^d(4|6|8|10|12|20|100)$/.test(t)) return h("img", { src: `arte/${t}.webp`, alt: "", width: 64, height: 64 });
+    if (/^d(4|6|8|10|12|20|100)$/.test(t)) return h("img", { src: Temas.arte(t), alt: "", width: 64, height: 64 });
     const F = { d4: "M16 4 29 27H3z", d6: "M6 6h20v20H6z", d8: "M16 2 29 16 16 30 3 16z", d10: "M16 2 30 13 26 21 16 30 6 21 2 13z", d12: "M16 2 29 12 24 28H8L3 12z", d20: "M16 2 28 9v14L16 30 4 23V9z", dF: "M6 6h20v20H6z" };
     const s = document.createElementNS("http://www.w3.org/2000/svg", "svg"), p = document.createElementNS("http://www.w3.org/2000/svg", "path"); s.setAttribute("viewBox", "0 0 32 32"); p.setAttribute("d", F[t] || (t === "d100" ? F.d10 : t === "d3" || t === "d2" ? F.d6 : F.d12)); s.append(p); return s;
   }
@@ -645,14 +647,14 @@
     return [h("div", { class: "trilha" }, a.video && ui.videoTitulo ? h("b", {}, ui.videoTitulo) : null, h("p", { class: ui.som === "bloqueada" || ui.som === "erro" ? "alerta" : "nota" }, sit), ui.som === "bloqueada" ? bt("Ouvir a trilha", () => trilha.tocarAqui(), { class: "forte", i: "tocar" }) : null),
       S.mestre ? [a.video ? h("div", { class: "botoes" }, a.tocando ? bt("Pausar para todos", () => pedir({ a: "audio", tocando: false, pos: trilha.onde() }), { i: "pausar" }) : bt("Tocar para todos", () => pedir({ a: "audio", tocando: true, pos: trilha.onde() }), { i: "tocar", class: "forte" }), bt("Do começo", () => pedir({ a: "audio", tocando: true, pos: 0 })), bt("Tirar", () => pedir({ a: "audio", video: null })), h("label", { class: "marca" }, h("input", { type: "checkbox", checked: a.repetir, onchange: (e) => pedir({ a: "audio", repetir: e.target.checked, pos: trilha.onde() }) }), "Repetir")) : null,
         h("form", { class: "livre", onsubmit: (e) => { e.preventDefault(); const id = Som.idDoLink(link.value); if (!id) return recado("Não achei o vídeo nesse link.", "ruim"); link.blur(); tocar(id); } }, link, h("button", { class: "forte" }, "Tocar")),
-        h("h3", {}, "Efeitos para a mesa"), h("div", { class: "efeitos" }, EFEITOS.map((n) => bt([h("img", { src: `arte/mo-${MOEDA[n] || n}.webp`, alt: "", width: 76, height: 76 }), NOME_EFEITO[n]], () => { Som.ligar(); pedir({ a: "efeito", nome: n }); })))] : null,
+        h("h3", {}, "Efeitos para a mesa"), h("div", { class: "efeitos" }, EFEITOS.map((n) => bt([h("img", { src: Temas.arte("mo-" + (MOEDA[n] || n)), alt: "", width: 76, height: 76 }), NOME_EFEITO[n]], () => { Som.ligar(); pedir({ a: "efeito", nome: n }); })))] : null,
       h("h3", {}, "Volume neste aparelho"), faixa("Trilha", trilha.volume, 100, (v) => trilha.volumeDe(v)), faixa("Dados e efeitos", Som.volume, 1, (v) => { Som.volume = v; }), bt("Testar o som", async () => { const ok = await Som.testar(); recado(!ok ? "O aparelho segurou o som. Toque de novo em Testar o som." : Som.volume > 0 ? "Um sino tocou. Se não ouviu, aumente o volume e tire o aparelho do silencioso." : "O volume de dados e efeitos está no zero.", ok && Som.volume > 0 ? "" : "ruim"); }, { i: "som" }),
       Som.IOS ? [h("label", { class: "marca" }, h("input", { type: "checkbox", checked: Som.noSilencioso, onchange: (e) => Som.tocarNoSilencioso(e.target.checked) }), "Tocar mesmo no modo silencioso"), h("p", { class: "nota" }, "Se isso interromper sua chamada de voz ou sua música, desligue.")] : null, h("p", { class: "nota" }, "No iPhone e no iPad o volume da trilha segue os botões do aparelho."),
       S.mestre ? null : h("div", { class: "botoes" }, bt("Sair da mesa", sairDaMesa, { class: "perigo" }))];
   });
 
   // ---------- escudo do mestre ----------
-  const NOME_FUNDO = { pergaminho: "Pergaminho", pedra: "Masmorra", grama: "Campo", areia: "Deserto", agua: "Mar", madeira: "Taverna" };
+  const NOME_FUNDO = { pergaminho: "Pergaminho", pedra: "Masmorra", grama: "Campo", areia: "Deserto", agua: "Mar", madeira: "Taverna", ladrilho: "Ladrilho", concreto: "Concreto", asfalto: "Asfalto" };
   const link = () => `${location.origin}${location.pathname}#${S.mesa.e.codigo}${S.selo ? "." + S.selo : ""}`;
   async function copiar(t) { try { await navigator.clipboard.writeText(t); recado("Convite copiado."); } catch (_) { folha("Convite", h("p", { class: "copiavel" }, t)); } }
   function convite() {
@@ -667,7 +669,7 @@
     // A primeira imagem encolhe a mesa quadrada para o formato dela, senão as pontas ficariam cortadas.
     const proporcao = (l) => { if (!l || Math.max(m.cols, m.lins) !== LADO) return {}; const k = LADO / Math.max(...l); return { cols: Math.max(5, Math.round(l[0] * k)), lins: Math.max(5, Math.round(l[1] * k)), centro: true }; };
     const imagem = (rot, f, lado) => h("label", { class: "botao" }, ico("clipe"), rot, h("input", { type: "file", accept: "image/*", onchange: async (e) => { const a = e.target.files[0]; if (!a) return; e.target.value = ""; try { recado("Preparando a imagem…"); const { lados, ...pronta } = await preparar(a, lado), r = await S.enviarArquivo(pronta); await f(r.id, lados); } catch (x) { falhou(x); } } }));
-    const nsis = h("select", { onchange: () => { const id = nsis.value; confirmar("Trocar o sistema", `Usar ${sis2(id)} nesta mesa? As fichas já criadas continuam com os campos antigos; as novas usam o novo sistema.`, "Trocar", () => pedir({ a: "mesa.config", sistemaId: id })); nsis.value = v.mesa.sistemaId; } }, Sistemas.lista.map((x) => h("option", { value: x.id, selected: x.id === v.mesa.sistemaId }, x.nome)));
+    const nsis = h("select", { onchange: () => { const id = nsis.value; confirmar("Trocar o sistema", `Usar ${sis2(id)} nesta mesa? As fichas já criadas continuam com os campos antigos; as novas usam o novo sistema.`, "Trocar", async () => { const era = Temas.fundoDe(v.mesa.sistemaId); if ((await pedir({ a: "mesa.config", sistemaId: id })) && !m.imagem && m.fundo === era && Temas.fundoDe(id) !== era) pedir({ a: "mapa.config", fundo: Temas.fundoDe(id) }); }); nsis.value = v.mesa.sistemaId; } }, Sistemas.lista.map((x) => h("option", { value: x.id, selected: x.id === v.mesa.sistemaId }, x.nome)));
     return [h("div", { class: "painel-topo" }, h("h2", {}, "Escudo do mestre"), h("small", { class: S.situacao().ok ? "nota" : "alerta" }, S.situacao().texto)),
       h("div", { class: "convite" }, h("div", {}, h("span", {}, "Código da mesa"), h("b", {}, `${S.mesa.e.codigo.slice(0, 4)} ${S.mesa.e.codigo.slice(4)}`)), bt("Convidar", convite, { class: "forte" })),
       h("h3", {}, "Combate"), v.turnos.ativo ? h("div", { class: "botoes" }, bt("Pôr alguém na ordem", () => { const n = h("input", { maxlength: 40 }), i = numero(10), o = h("input", { type: "checkbox" }); folha("Pôr na ordem", [campo("Nome", n), porGrupos() ? null : campo("Iniciativa", i), h("label", { class: "marca" }, o, "Escondido dos jogadores")], [{ t: "Pôr na ordem", c: "forte", f: () => pedir({ a: "turno.por", nome: n.value, valor: i.value, oculta: o.checked }) }]); }), bt("Encerrar combate", () => confirmar("Encerrar combate", "A ordem de turnos será apagada.", "Encerrar", () => pedir({ a: "turno.encerrar" })), { class: "perigo" })) : h("div", { class: "botoes" }, bt("Começar combate", () => { pedir({ a: "turno.abrir" }); aba("mesa"); }, { class: "forte" })), s.iniciativa && s.iniciativa.nota ? h("p", { class: "nota" }, s.iniciativa.nota) : null,
@@ -681,13 +683,14 @@
       h("h3", {}, "Relógios"), h("p", { class: "nota" }, "Para marcar um perigo chegando ou um objetivo avançando. Toque no relógio da mesa para encher uma fatia."), v.relogios.map((r) => h("div", { class: "linha-relogio" }, pizza(r), h("b", {}, r.nome), btIco("menos", `Esvaziar ${r.nome}`, () => pedir({ a: "relogio.por", id: r.id, cheias: Math.max(0, r.cheias - 1) })), btIco("mais", `Encher ${r.nome}`, () => pedir({ a: "relogio.por", id: r.id, cheias: Math.min(r.fatias, r.cheias + 1) })), btIco("lixo", `Apagar ${r.nome}`, () => pedir({ a: "relogio.tirar", id: r.id })))), h("div", { class: "botoes" }, bt("Novo relógio", () => { const n = h("input", { maxlength: 60, placeholder: "Ex.: Guardas chegando" }), q = h("select", {}, [4, 6, 8, 10, 12].map((x) => h("option", { value: x, selected: x === 6 }, `${x} fatias`))), o = h("input", { type: "checkbox" }); folha("Novo relógio", [campo("Nome", n), campo("Tamanho", q), h("label", { class: "marca" }, o, "Só o mestre vê")], [{ t: "Criar", c: "forte", f: () => pedir({ a: "relogio.por", nome: n.value, fatias: q.value, oculto: o.checked }) }]); }, { i: "mais" })),
       h("h3", {}, "Notas secretas"), h("textarea", { class: "notas", rows: 7, maxlength: 50000, "aria-label": "Notas secretas", placeholder: "Roteiro, segredos, nomes. Só você vê.", value: v.notas || "", oninput: (e) => { clearTimeout(ui.tNotas); const t = e.target; ui.tNotas = setTimeout(() => pedir({ a: "mesa.config", notas: t.value }), 800); }, onchange: (e) => { clearTimeout(ui.tNotas); pedir({ a: "mesa.config", notas: e.target.value }); } }),
       h("h3", {}, "A mesa"), campo("Nome da mesa", h("input", { maxlength: 60, value: v.mesa.nome, onchange: (e) => pedir({ a: "mesa.config", nome: e.target.value }) })), campo("Sistema de RPG", nsis),
+      campo("Visual da mesa", h("select", { onchange: (e) => pedir({ a: "mesa.config", visual: e.target.value }) }, [["", `O do sistema (${Temas.TEMAS[Temas.de(v.mesa.sistemaId)].nome})`], ...Temas.lista.map((t) => [t, Temas.TEMAS[t].nome])].map(([k, t]) => h("option", { value: k, selected: k === v.mesa.visual }, t)))),
       h("div", { class: "botoes" }, bt(Acervo.classes(s.id).length ? "Ocupações desta mesa" : "Classes desta mesa", bestiario.classes), bt("Regras do jogo", bestiario.regras), sis().id === "coc7e" ? bt("Novo dia de jogo", () => confirmar("Novo dia de jogo", "A soma da Sanidade perdida no dia volta a zero para todos.", "Começar", () => pedir({ a: "dia.novo" }))) : null),
       h("details", {}, h("summary", {}, `Resumo de ${s.nome}`), s.turnos ? h("p", {}, s.turnos) : null, h("ul", {}, s.rolagens.map((r) => h("li", {}, h("b", {}, r.nome + ": "), r.leitura || r.formula))), s.observacoes ? h("p", { class: "nota" }, s.observacoes) : null, s.fonte ? h("p", {}, h("a", { href: s.fonte, target: "_blank", rel: "noopener noreferrer" }, "Fonte consultada")) : null),
       h("label", { class: "marca" }, h("input", { type: "checkbox", checked: v.mesa.trancada, onchange: (e) => pedir({ a: "mesa.config", trancada: e.target.checked }) }), "Trancar: ninguém novo entra"),
       h("p", { class: "nota" }, "A mesa mora só neste aparelho. Baixe uma cópia depois de cada sessão: o navegador pode apagar dados de sites que passam semanas sem uso."),
       h("div", { class: "botoes" }, bt("Baixar cópia da mesa", async () => { const t = await S.copia(), u = URL.createObjectURL(new Blob([t], { type: "application/json" })), k = h("a", { href: u, download: `tavola-${V().mesa.nome.replace(/[^\p{L}\p{N}]+/gu, "-")}.json` }); document.body.append(k); k.click(); k.remove(); setTimeout(() => URL.revokeObjectURL(u), 60000); recado("Guarde a cópia só com você: ela abre a mesa como mestre."); }, { i: "baixar" }), bt("Fechar a mesa", sairDaMesa, { class: "perigo" })), creditos()];
   });
-  function creditos() { return h("details", { class: "creditos" }, h("summary", {}, "Créditos e licenças dos sistemas"), h("p", {}, "A Távola é independente e não tem ligação com as editoras. Os nomes dos jogos são dos seus donos e aparecem só para dizer com qual a mesa funciona."), Sistemas.lista.filter((s) => s.credito).map((s) => h("p", {}, h("b", {}, s.nome + ". "), s.credito)), h("p", {}, "Conexão: MQTT.js, licença MIT. Letras: Grenze e Grenze Gotisch, de Omnibus-Type, licença SIL OFL 1.1. As peças, os dados e a cena de entrada foram feitos para a Távola.")); }
+  function creditos() { return h("details", { class: "creditos" }, h("summary", {}, "Créditos e licenças dos sistemas"), h("p", {}, "A Távola é independente e não tem ligação com as editoras. Os nomes dos jogos são dos seus donos e aparecem só para dizer com qual a mesa funciona."), Sistemas.lista.filter((s) => s.credito).map((s) => h("p", {}, h("b", {}, s.nome + ". "), s.credito)), h("p", {}, "Conexão: MQTT.js, licença MIT. Letras: Grenze e Grenze Gotisch, de Omnibus-Type; nos outros visuais, Limelight, Gupter, Big Shoulders Stencil, Barlow Semi Condensed e VT323, com medidas ajustadas; licença SIL OFL 1.1. As peças, os dados e a cena de entrada foram feitos para a Távola.")); }
 
   // Com o teclado aberto, a tela encolhe para o campo e a última mensagem continuarem à vista.
   const vv = window.visualViewport;

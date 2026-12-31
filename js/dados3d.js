@@ -98,8 +98,8 @@
     return ctx.createPattern(veios, "repeat");
   }
   function desenharDado(ctx, d, M, x, y, R, alfa) {
-    const T = raiz.Temas.cores, s = forma(d.n), vs = s.vs.map((v) => apl(M, v)), base = rgb(d.cor).map((c) => c * T.dado.fundo), veio = marmore(ctx);
-    const claro = base[0] * 0.3 + base[1] * 0.59 + base[2] * 0.11 > 150;
+    const T = raiz.Temas.cores, s = forma(d.n), vs = s.vs.map((v) => apl(M, v)), pura = rgb(d.cor), base = pura.map((c) => c * T.dado.fundo), veio = marmore(ctx);
+    const claro = pura[0] * 0.3 + pura[1] * 0.59 + pura[2] * 0.11 > 150; // pela cor da pessoa: o visual que escurece a resina não troca a tinta do número
     ctx.save(); ctx.globalAlpha = alfa; ctx.translate(x, y); ctx.lineJoin = "round";
     s.faces.forEach((f, i) => {
       const n = apl(M, f.nor);

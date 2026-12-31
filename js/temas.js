@@ -62,7 +62,7 @@
       Temas.id = id; Temas.cores = TEMAS[id]; const d = raiz.document;
       buscar(id); d.documentElement.dataset.tema = id;
       const m = d.querySelector("meta[name=theme-color]"); if (m) m.content = Temas.cores.topo;
-      if (d.fonts && d.fonts.load) Promise.all([Temas.cores.letreiro, Temas.cores.texto, Temas.cores.visor].map((f) => d.fonts.load(`600 20px ${f}`))).then(() => { if (Temas.id === id && pronto) pronto(); }, () => {});
+      if (d.fonts && d.fonts.load) Promise.allSettled([Temas.cores.letreiro, Temas.cores.texto, Temas.cores.visor].map((f) => d.fonts.load(`600 20px ${f}`))).then(() => { if (Temas.id === id && pronto) pronto(); });
       return true;
     },
     // Mostra o visual só numa janela, antes de a mesa existir.

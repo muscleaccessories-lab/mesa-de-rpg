@@ -13,7 +13,7 @@ Uma mesa de RPG no navegador: um mestre e até seis jogadores, cada um no seu ap
 - **Criador de personagem:** 28 classes com miniatura própria, espécie, rosto, roupa, armas, efeitos e cores à escolha, e atributos sorteados à vista da mesa nos sistemas que usam sorteio.
 - **Miniatura no tabuleiro:** o personagem montado fica em pé na casa, anda aos pulinhos e pode mudar de visual a qualquer hora.
 - **Ficha editável com inventário:** itens, quantidade, peso e entrega para outro personagem.
-- **Mapa quadriculado:** peças, régua, marcador, névoa e imagem própria de fundo.
+- **Mapa quadriculado:** cobre a mesa inteira em qualquer aparelho (30 x 30 casas, ajustável no Escudo), com peças, régua, marcador, névoa e imagem própria de fundo.
 - **Som:** trilha do YouTube tocando para todos e efeitos sonoros, inclusive com o iPhone no modo silencioso (iOS 17 em diante; nos anteriores, com uma faixa muda). A aba Som tem **Testar o som** e a opção de respeitar o silencioso.
 - **22 sistemas prontos,** mais o modo livre: D&D 5e, Pathfinder 2e, Tormenta20, Old Dragon 2, Call of Cthulhu, Vampiro, Ordem Paranormal, 3DeT Victory, Fate, PbtA, Blades in the Dark, Savage Worlds, Cyberpunk RED, Shadowrun e outros.
 
@@ -49,6 +49,7 @@ node tests/e2e.cjs      # 1 mestre e 6 jogadores ao mesmo tempo
 node tests/direta.cjs   # conexão direta com o servidor fora do ar
 node tests/telas.cjs    # cada sistema na tela do iPhone
 node tests/criador.cjs  # criador de personagem e miniaturas no tabuleiro
+node tests/quadro.cjs   # quadriculado cobrindo a tela em iPhone, iPad e computador
 node tests/som.cjs      # sons, modo silencioso e trilha no iPhone simulado
 ```
 

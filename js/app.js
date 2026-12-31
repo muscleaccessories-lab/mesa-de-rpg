@@ -2,7 +2,7 @@
 (function () {
   "use strict";
   const $ = (id) => document.getElementById(id);
-  const { FUNDOS, EFEITOS } = window.MesaRPG;
+  const { FUNDOS, EFEITOS, LADO } = window.MesaRPG;
   const larga = matchMedia("(min-width: 900px)");
   let S = null, palco = null, mapa = null, trilha = null, trava = null;
   const ui = { aba: "mesa", canal: "geral", fid: null, parteFicha: "ficha", lidas: {}, busca: "", ultimaRolagem: 0, acordo: null, dados: { itens: {}, mod: 0, livre: "", ver: "geral", aberta: null, vars: {} }, videoTitulo: "", som: "vazia", somErro: "" };
@@ -231,7 +231,7 @@
     const s = S; if (!s) return;
     pend.clear(); ultima.clear();
     if (trilha) trilha.aplicar(null); Som.dormir(); if (trava) { trava(); trava = null; } if (ui.acordo) { ui.acordo.release().catch(() => {}); ui.acordo = null; }
-    S = null; await s.sair();
+    S = null; if (mapa) mapa.esquecer(); await s.sair();
     document.querySelectorAll("dialog").forEach((d) => d.close());
   }
   async function acordado() { try { if (navigator.wakeLock && !document.hidden && S) ui.acordo = await navigator.wakeLock.request("screen"); } catch (_) { /* bateria fraca ou sem suporte */ } }
@@ -252,7 +252,7 @@
     const v = V(), o = daVez();
     document.title = v.mesa.nome + " · Távola";
     for (const p of v.mapa.pecas) { p.antesX = p.x; p.antesY = p.y; }
-    mapa.dados(v.mapa, { mestre: S.mestre, vez: o && o.fid });
+    mapa.dados(v.mapa, { mestre: S.mestre, quem: S.mestre ? null : S.quem, vez: o && o.fid });
     if (!S.mestre && ["abrir", "cobrir"].includes(mapa.fer)) mapa.fer = "mover";
     if (ui.fid && !v.fichas[ui.fid]) ui.fid = null;
     if (S.mestre && ui.canal !== "geral" && ui.canal !== "mestre" && !jogador(ui.canal)) ui.canal = "geral";
@@ -442,15 +442,16 @@
       const url = URL.createObjectURL(f);
       try {
         const img = await new Promise((ok, erro) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => erro(new Error("Não consegui ler essa imagem.")); i.src = url; });
-        const k = Math.min(1, lado / Math.max(img.naturalWidth, img.naturalHeight));
-        if (k === 1 && f.size < 400 * 1024 && Sessao.IMAGENS.includes(f.type)) return { id, nome, tipo: f.type, buf: await f.arrayBuffer() };
+        const lados = [img.naturalWidth, img.naturalHeight], k = Math.min(1, lado / Math.max(...lados));
+        if (k === 1 && f.size < 400 * 1024 && Sessao.IMAGENS.includes(f.type)) return { id, nome, tipo: f.type, buf: await f.arrayBuffer(), lados };
         const c = document.createElement("canvas"); c.width = Math.round(img.naturalWidth * k); c.height = Math.round(img.naturalHeight * k);
         const x = c.getContext("2d"); x.fillStyle = "#fff"; x.fillRect(0, 0, c.width, c.height); x.drawImage(img, 0, 0, c.width, c.height);
         const b = await new Promise((ok) => c.toBlob(ok, "image/jpeg", 0.82));
-        return { id, nome: nome.replace(/\.\w+$/, "") + ".jpg", tipo: "image/jpeg", buf: await b.arrayBuffer() };
+        return { id, nome: nome.replace(/\.\w+$/, "") + ".jpg", tipo: "image/jpeg", buf: await b.arrayBuffer(), lados };
       } finally { URL.revokeObjectURL(url); }
     }
-    return { id, nome, tipo: f.type || "application/octet-stream", buf: await f.arrayBuffer() };
+    let lados; if (f.type === "image/gif") { const b = await createImageBitmap(f).catch(() => null); if (b) { lados = [b.width, b.height]; b.close(); } }
+    return { id, nome, tipo: f.type || "application/octet-stream", buf: await f.arrayBuffer(), lados };
   }
   const noFim = () => { const c = $("conversa"); return c.scrollHeight - c.scrollTop - c.clientHeight < 90; };
   function rolarFim(ja) { const c = $("conversa"); if (c) requestAnimationFrame(() => c.scrollTo({ top: c.scrollHeight, behavior: ja ? "auto" : "smooth" })); }
@@ -642,13 +643,15 @@
     if (!S.mestre) return [];
     const v = V(), m = v.mapa, s = sis(), medida = (k, r) => campo(r, numero(m[k], { onchange: (e) => pedir({ a: "mapa.config", [k]: limpaNum(e) }) }));
     const peca = () => { const n = h("input", { maxlength: 40, placeholder: "Ex.: Baú, Goblin 1" }), c = h("input", { type: "color", value: "#4a4f57" }), o = h("input", { type: "checkbox", checked: true }), q = numero(1); folha("Nova peça", [campo("Nome", n), h("div", { class: "dupla" }, campo("Quantas", q), campo("Cor", c)), h("label", { class: "marca" }, o, "Começa escondida dos jogadores"), h("p", { class: "nota" }, "Para um inimigo com vida e atributos, crie uma ficha e toque em Pôr no mapa.")], [{ t: "Pôr no mapa", c: "forte", f: async () => { const t = Math.max(1, Math.min(20, Number(q.value) || 1)); for (let i = 0; i < t; i++) if (!(await pedir({ a: "peca.nova", nome: (n.value.trim() || "Peça") + (t > 1 ? ` ${i + 1}` : ""), cor: c.value, oculta: o.checked, ...mapa.centroLivre() }))) return false; aba("mesa"); } }]); };
-    const imagem = (rot, f, lado) => h("label", { class: "botao" }, ico("clipe"), rot, h("input", { type: "file", accept: "image/*", onchange: async (e) => { const a = e.target.files[0]; if (!a) return; e.target.value = ""; try { recado("Preparando a imagem…"); const r = await S.enviarArquivo(await preparar(a, lado)); await f(r.id); } catch (x) { falhou(x); } } }));
+    // A primeira imagem encolhe a mesa quadrada para o formato dela, senão as pontas ficariam cortadas.
+    const proporcao = (l) => { if (!l || Math.max(m.cols, m.lins) !== LADO) return {}; const k = LADO / Math.max(...l); return { cols: Math.max(5, Math.round(l[0] * k)), lins: Math.max(5, Math.round(l[1] * k)), centro: true }; };
+    const imagem = (rot, f, lado) => h("label", { class: "botao" }, ico("clipe"), rot, h("input", { type: "file", accept: "image/*", onchange: async (e) => { const a = e.target.files[0]; if (!a) return; e.target.value = ""; try { recado("Preparando a imagem…"); const { lados, ...pronta } = await preparar(a, lado), r = await S.enviarArquivo(pronta); await f(r.id, lados); } catch (x) { falhou(x); } } }));
     const nsis = h("select", { onchange: () => { const id = nsis.value; confirmar("Trocar o sistema", `Usar ${sis2(id)} nesta mesa? As fichas já criadas continuam com os campos antigos; as novas usam o novo sistema.`, "Trocar", () => pedir({ a: "mesa.config", sistemaId: id })); nsis.value = v.mesa.sistemaId; } }, Sistemas.lista.map((x) => h("option", { value: x.id, selected: x.id === v.mesa.sistemaId }, x.nome)));
     return [h("div", { class: "painel-topo" }, h("h2", {}, "Escudo do mestre"), h("small", { class: S.situacao().ok ? "nota" : "alerta" }, S.situacao().texto)),
       h("div", { class: "convite" }, h("div", {}, h("span", {}, "Código da mesa"), h("b", {}, `${S.mesa.e.codigo.slice(0, 4)} ${S.mesa.e.codigo.slice(4)}`)), bt("Convidar", convite, { class: "forte" })),
       h("h3", {}, "Combate"), v.turnos.ativo ? h("div", { class: "botoes" }, bt("Pôr alguém na ordem", () => { const n = h("input", { maxlength: 40 }), i = numero(10), o = h("input", { type: "checkbox" }); folha("Pôr na ordem", [campo("Nome", n), porGrupos() ? null : campo("Iniciativa", i), h("label", { class: "marca" }, o, "Escondido dos jogadores")], [{ t: "Pôr na ordem", c: "forte", f: () => pedir({ a: "turno.por", nome: n.value, valor: i.value, oculta: o.checked }) }]); }), bt("Encerrar combate", () => confirmar("Encerrar combate", "A ordem de turnos será apagada.", "Encerrar", () => pedir({ a: "turno.encerrar" })), { class: "perigo" })) : h("div", { class: "botoes" }, bt("Começar combate", () => { pedir({ a: "turno.abrir" }); aba("mesa"); }, { class: "forte" })), s.iniciativa && s.iniciativa.nota ? h("p", { class: "nota" }, s.iniciativa.nota) : null,
-      h("h3", {}, "Mapa"), h("div", { class: "fundos" }, FUNDOS.map((f) => bt(NOME_FUNDO[f], () => pedir({ a: "mapa.config", fundo: f, imagem: null }), { class: "fundo f-" + f + (!m.imagem && m.fundo === f ? " ativa" : "") }))),
-      h("div", { class: "botoes" }, imagem(m.imagem ? "Trocar a imagem do mapa" : "Usar uma imagem de mapa", (id) => pedir({ a: "mapa.config", imagem: id }), 2400), bt("Nova peça", peca, { i: "mais" })),
+      h("h3", {}, "Mapa"), h("div", { class: "fundos" }, FUNDOS.map((f) => bt(NOME_FUNDO[f], () => pedir({ a: "mapa.config", fundo: f, imagem: null, ...(m.imagem ? { cols: Math.max(LADO, m.cols), lins: Math.max(LADO, m.lins), centro: true } : {}) }), { class: "fundo f-" + f + (!m.imagem && m.fundo === f ? " ativa" : "") }))),
+      h("div", { class: "botoes" }, imagem(m.imagem ? "Trocar a imagem do mapa" : "Usar uma imagem de mapa", (id, lados) => pedir({ a: "mapa.config", imagem: id, ...proporcao(lados) }), 2400), bt("Nova peça", peca, { i: "mais" })),
       h("div", { class: "tripla" }, medida("cols", "Colunas"), medida("lins", "Linhas"), campo("Casa vale", h("input", { maxlength: 20, value: m.medida, onchange: (e) => pedir({ a: "mapa.config", medida: e.target.value }) }))),
       h("label", { class: "marca" }, h("input", { type: "checkbox", checked: m.grade, onchange: (e) => pedir({ a: "mapa.config", grade: e.target.checked }) }), "Mostrar o quadriculado"),
       h("label", { class: "marca" }, h("input", { type: "checkbox", checked: m.nevoa, onchange: (e) => pedir({ a: "mapa.config", nevoa: e.target.checked }) }), "Névoa: jogadores só veem o que você revelar"),

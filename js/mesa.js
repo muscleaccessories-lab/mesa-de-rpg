@@ -46,14 +46,23 @@
     return ({ J: 11, Q: 12, K: 13, A: 14 }[v] || Number(v)) + (n ? { espadas: 0.4, copas: 0.3, ouros: 0.2, paus: 0.1 }[n] : 0);
   }
 
+  const LADO = 30; // a mesa nasce com 30 x 30 casas: cobre a tela inteira de qualquer aparelho
+  // Muda o tamanho do mapa pelo meio: peças e casas reveladas continuam no mesmo lugar em relação ao centro.
+  function crescer(m, cols, lins) {
+    const dx = Math.trunc((cols - m.cols) / 2), dy = Math.trunc((lins - m.lins) / 2), abertas = {};
+    for (const p of m.pecas) { p.x = Math.max(0, p.x + dx); p.y = Math.max(0, p.y + dy); }
+    for (const k in m.abertas) { const [x, y] = k.split(","), a = Number(x) + dx, b = Number(y) + dy; if (a >= 0 && b >= 0 && a < cols && b < lins) abertas[`${a},${b}`] = 1; }
+    m.abertas = abertas; m.cols = cols; m.lins = lins;
+  }
+
   const tem = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
 
   function novoEstado({ nome, mestre, sistemaId, codigo }) {
     return {
-      versao: 1, codigo, nome: texto(nome, 60).trim() || "Nossa mesa", mestre: texto(mestre, 24).trim() || "Mestre",
+      versao: 2, codigo, nome: texto(nome, 60).trim() || "Nossa mesa", mestre: texto(mestre, 24).trim() || "Mestre",
       sistemaId: Sistemas.obter(sistemaId) ? sistemaId : "livre", trancada: false,
       jogadores: {}, removidos: [], fichas: {},
-      mapa: { fundo: "pergaminho", imagem: null, cols: 20, lins: 15, grade: true, medida: "1,5 m", nevoa: false, abertas: {}, pecas: [] },
+      mapa: { fundo: "pergaminho", imagem: null, cols: LADO, lins: LADO, grade: true, medida: "1,5 m", nevoa: false, abertas: {}, pecas: [] },
       turnos: { ativo: false, rodada: 1, vez: null, ordem: [] },
       relogios: [], audio: { video: null, tocando: false, pos: 0, em: 0, repetir: true },
       cena: null, baralho: { tipo: null, restam: [] }, notas: "", chat: [], proxima: 1,
@@ -81,6 +90,8 @@
       this.e = estado;
       this.agora = op.agora || (() => Date.now());
       this.rng = op.rng;
+      // Mesas antigas nasciam com 20 x 15 casas, que deixavam faixas vazias na tela.
+      if (!(estado.versao >= 2)) { const m = estado.mapa; if (!m.imagem && m.cols === 20 && m.lins === 15) crescer(m, LADO, LADO); estado.versao = 2; }
     }
 
     // ---------- quem é quem ----------
@@ -183,7 +194,7 @@
       if (!mestre && turnos.vez && !turnos.ordem.some((o) => o.id === turnos.vez)) turnos.vez = "oculta";
       const v = {
         mesa: { nome: e.nome, mestre: e.mestre, sistemaId: e.sistemaId, trancada: e.trancada, jogadores },
-        fichas, mapa: { ...e.mapa, pecas }, turnos,
+        fichas, mapa: { ...e.mapa, abertas: mestre || e.mapa.nevoa ? e.mapa.abertas : {}, pecas }, turnos,
         relogios: e.relogios.filter((r) => mestre || !r.oculto), audio: e.audio, cena: e.cena,
       };
       if (mestre) v.notas = e.notas;
@@ -464,14 +475,16 @@
       const m = this.e.mapa;
       if (a.fundo != null) { if (!FUNDOS.includes(a.fundo)) recusar("Fundo desconhecido."); m.fundo = a.fundo; }
       if (a.imagem !== undefined) m.imagem = blob(a.imagem);
-      if (a.cols != null) m.cols = inteiro(a.cols, 5, 60, m.cols);
-      if (a.lins != null) m.lins = inteiro(a.lins, 5, 60, m.lins);
+      const cols = a.cols != null ? inteiro(a.cols, 5, 60, m.cols) : m.cols, lins = a.lins != null ? inteiro(a.lins, 5, 60, m.lins) : m.lins;
+      const cobertas = m.nevoa && (cols !== m.cols || lins !== m.lins) ? m.pecas.filter((p) => !this.casaAberta(p)) : [];
+      if (a.centro) crescer(m, cols, lins); else { m.cols = cols; m.lins = lins; }
       if (a.grade != null) m.grade = !!a.grade;
       if (a.medida != null) m.medida = texto(a.medida, 20);
       if (a.nevoa != null) m.nevoa = !!a.nevoa;
       if (a.abrirTudo) for (let y = 0; y < m.lins; y++) for (let x = 0; x < m.cols; x++) m.abertas[`${x},${y}`] = 1;
       if (a.cobrirTudo) m.abertas = {};
-      for (const p of m.pecas) { p.x = Math.min(p.x, m.cols - p.tam); p.y = Math.min(p.y, m.lins - p.tam); }
+      for (const p of m.pecas) { p.x = Math.max(0, Math.min(p.x, m.cols - p.tam)); p.y = Math.max(0, Math.min(p.y, m.lins - p.tam)); }
+      for (const p of cobertas) if (!a.abrirTudo && (this.donoDaPeca(p) || "mestre") === "mestre" && this.casaAberta(p)) p.oculta = true; // o mapa encolheu e empurrou quem estava na névoa para uma casa aberta
     },
     "mapa.nevoa"(_q, a) {
       const m = this.e.mapa;
@@ -544,6 +557,6 @@
     cena(_q, a) { this.e.cena = a.imagem ? { imagem: blob(a.imagem), titulo: texto(a.titulo, 100) } : null; },
   };
 
-  const Modulo = { Mesa, Recusa, novoEstado, novaFicha, id, CORES, FUNDOS, EFEITOS, MAX_JOGADORES };
+  const Modulo = { LADO, Mesa, Recusa, novoEstado, novaFicha, id, CORES, FUNDOS, EFEITOS, MAX_JOGADORES };
   if (typeof module !== "undefined" && module.exports) module.exports = Modulo; else raiz.MesaRPG = Modulo;
 })(typeof window !== "undefined" ? window : globalThis);

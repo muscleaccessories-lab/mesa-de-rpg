@@ -186,4 +186,21 @@ t("toda classe só usa peças que existem, em todos os sistemas", () => {
   for (const [id, c] of Object.entries(Boneco.CLASSES)) { for (const k of ["roupa", "cabeca", "arma", "outra", "costas", "efeito"]) for (const p of c[k]) assert(p in Boneco.PECAS[k], `${id} ${k} ${p}`); assert.deepEqual([...c.ordem].sort(), ["car", "con", "des", "for", "int", "sab"]); assert.deepEqual(Boneco.limpar(Boneco.padrao(id)), Boneco.padrao(id)); for (let i = 0; i < 30; i++) { const b = Boneco.sortear(id); assert.deepEqual(Boneco.limpar(b), b); } }
   for (const s of Sistemas.lista) { const l = Boneco.classesDe(s.id); assert(l.length > 2, s.id); assert.equal(new Set(l.map((x) => x.id)).size, l.length, s.id); for (const x of l) assert(x.nome && Boneco.CLASSES[x.id], s.id); }
 });
+t("mesa antiga cresce uma vez só, pelo meio; tamanho escolhido e mapa com imagem ficam como estão", () => {
+  const velha = (o) => { const e = novoEstado({ nome: "T", mestre: "M", sistemaId: "dnd5e", codigo: "X" }); e.versao = 1; Object.assign(e.mapa, { cols: 20, lins: 15, abertas: { "19,14": 1 }, pecas: [{ id: "p", x: 0, y: 14, tam: 1 }] }, o); return new Mesa(e).e; };
+  const v = velha(); assert.deepEqual([v.mapa.cols, v.mapa.lins, v.mapa.pecas[0].x, v.mapa.pecas[0].y, v.mapa.abertas], [30, 30, 5, 21, { "24,21": 1 }]);
+  const m = new Mesa(v); m.aplicar("mestre", { a: "mapa.config", cols: 20, lins: 15 }); assert.deepEqual([m.e.mapa.pecas[0].x, m.e.mapa.pecas[0].y], [5, 14]); assert.equal(new Mesa(m.e).e.mapa.cols, 20);
+  assert.equal(velha({ cols: 24 }).mapa.lins, 15); assert.equal(velha({ imagem: "a".repeat(32) }).mapa.cols, 20);
+  m.aplicar("mestre", { a: "mapa.config", cols: 30, lins: 30, centro: true }); m.aplicar("mestre", { a: "mapa.config", cols: 5, lins: 5, centro: true }); assert(m.e.mapa.pecas.every((p) => p.x >= 0 && p.y >= 0 && p.x < 5 && p.y < 5)); assert(Object.keys(m.e.mapa.abertas).every((k) => k.split(",").every((c) => c >= 0 && c < 5)));
+});
+t("mapa que encolhe não revela quem estava na névoa", () => {
+  const m = nova(); m.aplicar("mestre", { a: "peca.nova", nome: "Goblin", x: 15, y: 3 }); m.aplicar("mestre", { a: "mapa.config", nevoa: true }); m.aplicar("mestre", { a: "mapa.nevoa", abrir: true, casas: [[15, 6], [15, 7]] }); assert.equal(m.visao("a").mapa.pecas.length, 0);
+  m.aplicar("mestre", { a: "mapa.config", cols: 30, lins: 17, centro: true }); assert.equal(m.visao("a").mapa.pecas.length, 0); assert.equal(m.e.mapa.pecas[0].oculta, true);
+  m.aplicar("mestre", { a: "mapa.config", nevoa: false }); assert.deepEqual(m.visao("a").mapa.abertas, {}); assert(Object.keys(m.visao("mestre").mapa.abertas).length);
+});
+t("pôr e tirar imagem de mapa não faz as peças andarem", () => {
+  const m = nova(); m.aplicar("mestre", { a: "peca.nova", nome: "Baú", x: 15, y: 15 });
+  for (let i = 0; i < 3; i++) { m.aplicar("mestre", { a: "mapa.config", cols: 30, lins: 17, centro: true }); m.aplicar("mestre", { a: "mapa.config", cols: 30, lins: 30, centro: true }); }
+  assert.deepEqual([m.e.mapa.pecas[0].x, m.e.mapa.pecas[0].y], [15, 15]);
+});
 console.log(`mesa: ${n} testes passaram`);

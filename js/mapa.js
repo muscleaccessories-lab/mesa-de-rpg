@@ -20,7 +20,11 @@
       this.m = null; this.esc = 1; this.ox = 0; this.oy = 0; this.dedos = new Map(); this.fer = "mover";
       this.imgs = new Map(); this.pontos = []; this.pintadas = new Map(); this.sujo = false; this.encaixado = false; this.anima = new Map();
       this.eventos();
-      new ResizeObserver(() => { const antes = this.w; this.ajustar(); if (!this.encaixado || !antes) this.chegar(); this.pedir(); }).observe(canvas);
+      new ResizeObserver(() => {
+        const w = this.w, h = this.h; this.ajustar();
+        if (!this.encaixado || !w) this.chegar(); else if (this.w) { this.ox += (this.w - w) / 2; this.oy += (this.h - h) / 2; this.zoom(1); } // girou a tela: o meio continua no meio
+        this.pedir();
+      }).observe(canvas);
     }
     ajustar() {
       const d = Math.min(devicePixelRatio || 1, 2);
@@ -28,12 +32,12 @@
       this.c.width = Math.max(1, Math.round(this.w * d)); this.c.height = Math.max(1, Math.round(this.h * d)); this.d = d;
     }
     dados(m, info) {
-      const mudou = !this.m || this.m.cols !== m.cols || this.m.lins !== m.lins;
+      const mudou = !this.m || this.m.cols !== m.cols || this.m.lins !== m.lins, trocou = this.m && !this.m.imagem !== !m.imagem;
       if (!mudou && !PARADO.matches && !document.hidden) this.reparar(this.m.pecas, m.pecas);
       this.m = m; this.info = info;
       const ch = [m.fundo, m.imagem, m.cols, m.lins, m.grade].join("|");
       if (ch !== this.chBase) { this.chBase = ch; this.base = null; }
-      if (mudou) this.chegar();
+      if (mudou) this.chegar(); else if (trocou && this.encaixado) this.zoom(1);
       if (this.esperada) this.focarQuando(this.esperada);
       this.pedir();
     }
@@ -56,22 +60,31 @@
     focar(p) { if (this.esc * C * p.tam < 44) this.esc = 44 / (C * p.tam); this.ox = this.w / 2 - (p.x + p.tam / 2) * C * this.esc; this.oy = this.h / 2 - (p.y + p.tam / 2) * C * this.esc; this.prender(); this.pedir(); }
     // A peça pode ainda estar a caminho: olha para ela assim que chegar.
     focarQuando(f) { const p = this.m && this.m.pecas.find(f); if (p) { this.esperada = null; this.focar(p); } else this.esperada = f; }
-    // Ao chegar, mostra o mapa inteiro. Se ele ficaria miúdo demais para o dedo, aproxima no meio.
-    chegar() { this.encaixar(); if (this.encaixado && this.esc * C < 31) this.zoom(31 / (this.esc * C)); }
-    encaixar() {
+    // Escala em que o quadriculado cobre a tela toda, sem sobrar faixa vazia.
+    cobrir() { return Math.max(this.w / (this.m.cols * C), this.h / (this.m.lins * C)); }
+    // Imagem e mapa pequeno podem ser vistos por inteiro, mesmo sobrando borda. A mesa comum nunca deixa borda.
+    solto() { return !!this.m.imagem || Math.min(this.m.cols, this.m.lins) < 30; }
+    menor() { const f = 28; return this.solto() ? Math.min((this.w - f) / (this.m.cols * C), (this.h - f) / (this.m.lins * C)) : this.cobrir(); }
+    olhar(esc) {
       if (!this.m || !this.w || !this.h) return;
-      const folga = 14;
-      this.esc = Math.min((this.w - folga * 2) / (this.m.cols * C), (this.h - folga * 2) / (this.m.lins * C));
-      this.ox = (this.w - this.m.cols * C * this.esc) / 2; this.oy = (this.h - this.m.lins * C * this.esc) / 2;
-      this.encaixado = true; this.pedir();
+      // No meio de todas as peças; se não couberem juntas na tela, no personagem de quem está olhando ou na peça mais central.
+      this.esc = esc; const m = this.m, s = C * esc, de = (p) => [p.x + p.tam / 2, p.y + p.tam / 2], xs = m.pecas.map((p) => de(p)[0]), ys = m.pecas.map((p) => de(p)[1]);
+      let [x, y] = xs.length ? [(Math.min(...xs) + Math.max(...xs)) / 2, (Math.min(...ys) + Math.max(...ys)) / 2] : [m.cols / 2, m.lins / 2];
+      if (xs.length && ((Math.max(...xs) - Math.min(...xs) + 1) * s > this.w || (Math.max(...ys) - Math.min(...ys) + 1) * s > this.h)) { const longe = (p) => Math.hypot(de(p)[0] - x, de(p)[1] - y), minhas = m.pecas.filter((p) => p.dono && p.dono === this.info.quem); [x, y] = de((minhas.length ? minhas : m.pecas).reduce((a, b) => (longe(b) < longe(a) ? b : a))); }
+      this.ox = this.w / 2 - x * s; this.oy = this.h / 2 - y * s;
+      this.encaixado = true; this.prender(0); this.pedir();
     }
+    // Ao chegar, o quadriculado cobre a tela com casas boas para o dedo, no meio de quem já está no mapa.
+    chegar() { if (this.m && this.w && this.h) this.olhar(Math.min(Math.max(this.menor(), 4), Math.max(this.cobrir(), Math.min(44, Math.max(34, Math.min(this.w, this.h) / 11)) / C))); }
+    esquecer() { this.m = null; this.encaixado = false; this.anima.clear(); this.esperada = null; this.pedir(); } // saiu da mesa: a próxima começa do zero
+    encaixar() { if (this.m && this.w && this.h) this.olhar(this.menor()); }
     zoom(f, x = this.w / 2, y = this.h / 2) {
-      const n = Math.min(4, Math.max(0.12, this.esc * f)), k = n / this.esc;
+      const n = Math.max(this.menor(), Math.min(4, this.esc * f)), k = n / this.esc;
       this.ox = x - (x - this.ox) * k; this.oy = y - (y - this.oy) * k; this.esc = n; this.prender(); this.pedir();
     }
-    prender() {
-      const W = this.m.cols * C * this.esc, H = this.m.lins * C * this.esc, f = 80;
-      this.ox = Math.min(this.w - f, Math.max(f - W, this.ox)); this.oy = Math.min(this.h - f, Math.max(f - H, this.oy));
+    prender(f = 60) {
+      const eixo = (o, tela, tudo) => tudo < tela - 0.5 ? (tela - tudo) / 2 : Math.min(f, Math.max(tela - tudo - f, o)); // a folga deixa tirar a borda de baixo dos botões
+      this.ox = eixo(this.ox, this.w, this.m.cols * C * this.esc); this.oy = eixo(this.oy, this.h, this.m.lins * C * this.esc);
     }
     casa(px, py) { return [(px - this.ox) / (C * this.esc), (py - this.oy) / (C * this.esc)]; }
     centroLivre() {
@@ -129,7 +142,10 @@
       if (!this.base) this.fazerBase();
       const s = C * this.esc, W = m.cols * s, H = m.lins * s;
       x.save(); x.shadowColor = "rgba(0,0,0,.5)"; x.shadowBlur = 18; x.shadowOffsetY = 6; x.fillStyle = "#fff"; x.fillRect(this.ox, this.oy, W, H); x.restore();
-      x.imageSmoothingEnabled = true; x.drawImage(this.base, this.ox, this.oy, W, H);
+      x.imageSmoothingEnabled = true;
+      // Na folga da borda o terreno continua, mais escuro, para não parecer que a mesa acabou.
+      if (!this.solto()) { for (const i of [-1, 0, 1]) for (const j of [-1, 0, 1]) { const a = this.ox + i * W, b = this.oy + j * H; if ((i || j) && a < this.w && b < this.h && a + W > 0 && b + H > 0) x.drawImage(this.base, a, b, W, H); } if (this.ox > 0 || this.oy > 0 || this.ox + W < this.w || this.oy + H < this.h) { x.fillStyle = "rgba(40,24,12,.34)"; x.fillRect(0, 0, this.w, this.h); } }
+      x.drawImage(this.base, this.ox, this.oy, W, H);
       const nevoa = () => {
         if (!m.nevoa) return;
         x.fillStyle = this.info.mestre ? "rgba(22,18,28,.52)" : "#1d1923";
@@ -270,7 +286,7 @@
         this.arr = null; this.med = null; this.pan = null; this.alvo = null; this.pinca = null; this.pedir();
       };
       c.addEventListener("pointerup", fim); c.addEventListener("pointercancel", fim);
-      c.addEventListener("wheel", (e) => { e.preventDefault(); const [px, py] = pos(e); this.zoom(Math.exp(-e.deltaY * 0.0016), px, py); }, { passive: false });
+      c.addEventListener("wheel", (e) => { e.preventDefault(); if (!this.m) return; const [px, py] = pos(e); this.zoom(Math.exp(-e.deltaY * 0.0016), px, py); }, { passive: false });
     }
     medidaPinca() { const [a, b] = [...this.dedos.values()]; return { d: Math.max(10, Math.hypot(a[0] - b[0], a[1] - b[1])), x: (a[0] + b[0]) / 2, y: (a[1] + b[1]) / 2 }; }
   }

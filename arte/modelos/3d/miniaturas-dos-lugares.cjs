@@ -1,0 +1,9 @@
+const { chromium } = require('playwright'); const path = require('path'), { montar } = require('../../../tests/apoio.cjs'); // gera arte/3d/l-*.webp: node miniaturas-dos-lugares.cjs
+const V = { masmorra: [13, 12, 20, .62, .5], taverna: [7, 8, 21, .6, .55], cemiterio: [15, 10, 24, .5, .3], floresta: [14, 14, 25, .5, .35], casarao: [6, 6, 20, .66, .45], hospital: [13, 13, 22, .62, .5] };
+(async () => { const { abrir, erros } = await montar('&mapa=3d'); const nav = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+const p = await abrir('m', nav, { viewport: { width: 1180, height: 820 }, deviceScaleFactor: 1 });
+await p.fill('#seuNome', 'M'); await p.click('text=Abrir uma mesa como mestre'); await p.click('dialog >> text=Abrir a mesa'); await p.waitForTimeout(500); await p.evaluate(() => document.querySelectorAll('dialog').forEach((d) => d.close()));
+await p.waitForFunction(() => window.__tavola.mapa.v3 && window.__tavola.mapa.v3.pronta, null, { timeout: 20000 });
+for (const [c, [x, y, dist, incl, giro]] of Object.entries(V)) { await p.evaluate(async ([c, v]) => { await window.__tavola.S.pedir({ a: 'mapa.config', cenario: c, grade: false }); const z = window.__tavola.mapa.v3; z.ritmo = () => {}; z.ir(v, true); z.alvo = { ...z.vai }; }, [c, { x, y, dist, incl, giro }]); await p.waitForTimeout(1500);
+ const u = await p.evaluate(() => { const z = window.__tavola.mapa.v3; z.r.render(z.cena, z.cam); const a = z.c, t = document.createElement('canvas'); t.width = 420; t.height = 273; const w = a.width, h = w * .65; t.getContext('2d').drawImage(a, 0, (a.height - h) * .55, w, h, 0, 0, 420, 273); return t.toDataURL('image/webp', .8); }); require('fs').writeFileSync(path.join(__dirname, `../../3d/l-${c}.webp`), Buffer.from(u.split(',')[1], 'base64')); }
+console.log(erros.slice(0, 3)); process.exit(0); })().catch((e) => { console.log('ERRO', e.message.slice(0, 800)); process.exit(1); });

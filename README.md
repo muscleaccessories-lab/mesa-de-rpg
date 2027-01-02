@@ -14,6 +14,7 @@ Uma mesa de RPG no navegador: um mestre e até seis jogadores, cada um no seu ap
 - **Miniatura no tabuleiro:** o personagem montado fica em pé na casa, anda aos pulinhos e pode mudar de visual a qualquer hora.
 - **Ficha editável com inventário:** itens, quantidade, peso e entrega para outro personagem.
 - **Chamado de Cthulhu 7ª edição completo:** 28 ocupações com pontos de perícia, idade, contas de vida, magia, Sanidade, dano extra e movimento, armas, teste de Sanidade com a perda já descontada, 30 monstros e um resumo das regras para consultar na mesa.
+- **Mesa em 3D:** seis lugares prontos (masmorra, taverna, cemitério, clareira, casarão de 1920 e hospital), com luz de tocha, sombra, névoa e poeira; personagens e os 22 monstros em pé, que andam, atacam, apanham e caem. Um dedo leva a câmera, dois aproximam e giram. O aparelho que não aguenta segue no mapa de cima, com as mesmas regras.
 - **Monstros e classes do mestre:** o mestre põe monstros prontos no mapa (escondidos até ele mostrar) ou cria os próprios, com miniatura, ataques e poderes, em qualquer sistema. Também cria classes ou ocupações, que aparecem para os jogadores na hora de montar o personagem.
 - **Ataques na ficha:** acerto e dano a um toque, em todos os sistemas.
 - **Mapa quadriculado:** cobre a mesa inteira em qualquer aparelho (30 x 30 casas, ajustável no Escudo), com peças, régua, marcador, névoa e imagem própria de fundo.
@@ -47,6 +48,10 @@ Site estático, sem servidor próprio e sem etapa de montagem. A cada publicaç�
 | `js/criador.js` | Criador de personagem e troca de visual. |
 | `js/bestiario.js` | Telas de monstros, classes, ataques, Sanidade e regras. |
 | `js/app.js` | Telas. |
+| `js/cena3d.js`, `js/motor3d.js` | A mesa em 3D: câmera, luz, névoa, personagens. Só são baixados se o aparelho abrir o 3D; sem eles, `js/mapa.js` desenha o mapa de cima. |
+| `js/cenarios.js` | As plantas dos lugares: paredes, portas, móveis e luzes, em texto curto. |
+| `js/pecas3d.js`, `js/bichos3d.js` | Peças e monstros feitos com formas simples. |
+| `arte/3d/` | Modelos prontos compactados (`.mesa`) e as fotos dos lugares. |
 | `js/temas.js` | Qual visual cada sistema usa (fantasia, anos 1920 ou sombrio) e as cores que o mapa e os dados pintam. |
 | `css/mesa.css`, `css/jogo.css` | O primeiro posiciona; o segundo dá o material: madeira, latão, esmalte, couro e papel. |
 | `css/temas.css` | O que muda nos visuais dos anos 1920 e sombrio. |
@@ -73,6 +78,20 @@ python temas.py sombrio && python final.py ../sombrio/ out-sombrio
 
 `python botoes.py bt-forte` refaz só uma peça. O letreiro traz o nome provisório: para trocar, `node logo.cjs "Outro nome"` e `python objetos.py logo`.
 
+### O 3D
+
+Os pacotes `arte/3d/*.mesa` saem dos modelos KayKit (CC0), baixados de github.com/KayKit-Game-Assets (Dungeon Remastered, Adventurers, Skeletons, Furniture Bits e Halloween Bits):
+
+```bash
+python3 -I arte/modelos/3d/monta.py <pasta com os cinco repositórios> arte/3d
+# js/lib/three.min.js, com three 0.188.0 e esbuild
+npx esbuild arte/modelos/3d/three-mesa.js --bundle --minify --format=iife --global-name=THREE --legal-comments=none --outfile=js/lib/three.min.js
+# fotos dos botões de lugar
+node arte/modelos/3d/miniaturas-dos-lugares.cjs
+```
+
+Endereço com `?mapa=2d` ou `?mapa=3d` força um dos dois mapas.
+
 ## Testes
 
 ```bash
@@ -84,12 +103,15 @@ node tests/cthulhu.cjs  # investigador, monstros, classes, ataques e Sanidade
 node tests/criador.cjs  # criador de personagem e miniaturas no tabuleiro
 node tests/temas.cjs    # o visual acompanha o sistema em todos os aparelhos
 node tests/quadro.cjs   # quadriculado cobrindo a tela em iPhone, iPad e computador
+node tests/tresd.cjs    # a mesa em 3D; SO=iphone, ipad ou pc
 node tests/som.cjs      # sons, modo silencioso e trilha no iPhone simulado
 ```
 
 Todos menos o primeiro usam Playwright e um servidor MQTT local (`aedes` e `ws`; indique a pasta em `AEDES`).
 
 ## Créditos
+
+Mesa em 3D: [three.js](https://threejs.org), licença MIT (`js/lib/three-LICENSE.txt`), e modelos de [Kay Lousberg](https://www.kaylousberg.com) (KayKit), em CC0. Os monstros, os móveis de 1920 e os do hospital foram feitos para a Távola.
 
 - Regras de D&D: System Reference Document 5.2.1, © Wizards of the Coast LLC, [CC-BY-4.0](https://creativecommons.org/licenses/by/4.0/legalcode).
 - Os créditos e avisos dos outros sistemas aparecem dentro da mesa, em **Escudo**. Os nomes pertencem aos seus donos; este projeto não é oficial de nenhum deles e não traz textos dos livros.

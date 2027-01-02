@@ -190,3 +190,13 @@ button.forte.dano { border-image-source: var(--rubro); } .ruins .chip.tem { bord
 @media (max-height: 316px) and (min-width: 500px) and (max-width: 899px) { #abas { justify-content: flex-start; overflow-y: auto; scrollbar-width: none; } #abas button { flex: 1 0 44px; } #abas button > span { position: absolute; clip-path: inset(50%); } #abas #rolar { flex: 0 0 56px; } #abas #rolar img { width: 62px; height: 62px; } }
 @media (max-height: 480px) and (min-width: 560px) and (max-width: 759px) { #capa { grid-template: minmax(0, 1fr) / minmax(0, 1fr) minmax(330px, 1.1fr); } #capaCena { position: sticky; top: 0; height: 100dvh; } #capaCaixa { padding-top: 16px; box-shadow: -8px 0 26px #1c0a02a8; } #capaCaixa h1 img { margin-top: 0; width: 70%; } }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-iteration-count: 1 !important; } .cadeira.na-vez .foto::before, .placa.n-critico::before { animation: none !important; } }
+
+/* ---------- mesa em 3D ---------- */
+.mundo { position: absolute; inset: 12px; width: calc(100% - 24px); height: calc(100% - 24px); display: block; pointer-events: none; }
+#mapa { z-index: 1; }
+.trazendo3d::after { content: "Montando o cenário"; position: absolute; left: 50%; bottom: 26px; transform: translateX(-50%); z-index: 2; padding: 7px 16px; border-radius: 6px; background: #1a0c06e0; color: #ffe9bd; font-size: 15px; white-space: nowrap; pointer-events: none; }
+.lugares3d { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 12px; }
+.lugar { display: block; position: relative; padding: 0; min-height: 0; overflow: hidden; border: 2px solid #0007; border-image: none; border-radius: 7px; background: #120c08; box-shadow: 0 2px 5px #0006; text-shadow: none; }
+.lugar img { display: block; width: 100%; height: auto; aspect-ratio: 200 / 130; object-fit: cover; }
+.lugar span { position: absolute; left: 0; right: 0; bottom: 0; padding: 14px 4px 5px; font-size: 14px; line-height: 1.05; color: #fff3d6; background: linear-gradient(#0000, #000c); }
+.lugar.ativa { border-color: var(--ouro); box-shadow: 0 0 0 2px var(--ouro); }

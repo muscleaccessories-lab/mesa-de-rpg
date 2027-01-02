@@ -15,7 +15,7 @@ exports.montar = async (extra = '') => {
     const hs = http.createServer(), wss = new WebSocketServer({ server: hs }); wss.on('connection', (w) => { const st = createWebSocketStream(w); st.on('error', () => {}); aedes.handle(st); });
     await new Promise((s) => hs.listen(0, s)); servidores.push({ hs, wss });
   }
-  const base = `http://localhost:${site.address().port}/?servidor=${servidores.map((x) => `ws://localhost:${x.hs.address().port}`).join(',')}${extra}`, erros = [];
+  const base = `http://localhost:${site.address().port}/?servidor=${servidores.map((x) => `ws://localhost:${x.hs.address().port}`).join(',')}${/mapa=/.test(extra) ? extra : extra + '&mapa=2d'}`, erros = [];
   const abrir = async (nome, nav, op, hash = '') => {
     const cx = await nav.newContext({ ...op, locale: 'pt-BR' });
     await cx.route(/youtube|ytimg/, (r) => r.abort());

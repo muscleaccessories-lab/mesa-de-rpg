@@ -5,6 +5,7 @@
   const Dados = raiz.Dados || (typeof require === "function" ? require("./dados.js") : null);
   const Boneco = raiz.Boneco || (typeof require === "function" ? require("./boneco.js") : null);
   const Sistemas = raiz.Sistemas || (typeof require === "function" ? require("./sistemas.js") : null);
+  const Cenarios = raiz.Cenarios || (typeof require === "function" ? require("./cenarios.js") : null);
   const Acervo = raiz.Acervo || (typeof require === "function" ? require("./acervo.js") : null);
 
   const MAX_JOGADORES = 6;
@@ -64,7 +65,7 @@
       versao: 3, codigo, nome: texto(nome, 60).trim() || "Nossa mesa", mestre: texto(mestre, 24).trim() || "Mestre",
       sistemaId: Sistemas.obter(sistemaId) ? sistemaId : "livre", visual: "", trancada: false,
       jogadores: {}, removidos: [], fichas: {},
-      mapa: { fundo: FUNDOS.includes(fundo) ? fundo : "pergaminho", imagem: null, cols: LADO, lins: LADO, grade: true, medida: "1,5 m", nevoa: false, abertas: {}, pecas: [] },
+      mapa: { fundo: FUNDOS.includes(fundo) ? fundo : "pergaminho", imagem: null, cenario: "", luz: "", cols: LADO, lins: LADO, grade: true, medida: "1,5 m", nevoa: false, abertas: {}, pecas: [] },
       turnos: { ativo: false, rodada: 1, vez: null, ordem: [] },
       relogios: [], audio: { video: null, tocando: false, pos: 0, em: 0, repetir: true },
       cena: null, baralho: { tipo: null, restam: [] }, notas: "", chat: [], proxima: 1,
@@ -131,6 +132,7 @@
       this.e = estado;
       // Cópia importada pode ter sido mexida à mão.
       if (!VISUAIS.includes(estado.visual)) estado.visual = ""; if (!FUNDOS.includes(estado.mapa.fundo)) estado.mapa.fundo = "pergaminho";
+      if (!Cenarios.IDS.includes(estado.mapa.cenario)) estado.mapa.cenario = ""; if (!Cenarios.LUZES.includes(estado.mapa.luz)) estado.mapa.luz = "";
       this.agora = op.agora || (() => Date.now());
       this.rng = op.rng;
       // Mesas antigas nasciam com 20 x 15 casas, que deixavam faixas vazias na tela.
@@ -345,7 +347,7 @@
     rolar(quem, a) {
       const { res, leitura, rotulo } = this.rolarFormula(quem, a), canal = this.canalDe(quem, a.canal);
       const f = a.fid ? this.ficha(a.fid, quem) : null, segredo = f && canal !== "mestre" && this.escondida(f); // o dado aparece, mas não conta quem está escondido
-      this.postar({ canal, tipo: "rolagem", de: quem, nome: f && !segredo ? f.nome : this.nomeDe(quem), rotulo: segredo ? (a.rolagem ? this.rolarNome(a.rolagem) : a.dano ? "Dano" : "Rolagem") : rotulo, res, leitura });
+      this.postar({ canal, tipo: "rolagem", de: quem, nome: f && !segredo ? f.nome : this.nomeDe(quem), rotulo: segredo ? (a.rolagem ? this.rolarNome(a.rolagem) : a.dano ? "Dano" : "Rolagem") : rotulo, res, leitura, fid: f && !segredo ? f.id : undefined, dano: a.dano ? 1 : undefined });
     },
     carta(quem, a) {
       const { carta, restam } = this.sacar(a.tipo, a.embaralhar);
@@ -609,6 +611,8 @@
     "mapa.config"(_q, a) {
       const m = this.e.mapa;
       if (a.fundo != null) { if (!FUNDOS.includes(a.fundo)) recusar("Fundo desconhecido."); m.fundo = a.fundo; }
+      if (a.cenario != null) { if (a.cenario !== "" && !Cenarios.IDS.includes(a.cenario)) recusar("Lugar desconhecido."); m.cenario = a.cenario; }
+      if (a.luz != null) { if (!Cenarios.LUZES.includes(a.luz)) recusar("Luz desconhecida."); m.luz = a.luz; }
       if (a.imagem !== undefined) m.imagem = blob(a.imagem);
       const cols = a.cols != null ? inteiro(a.cols, 5, 60, m.cols) : m.cols, lins = a.lins != null ? inteiro(a.lins, 5, 60, m.lins) : m.lins;
       const cobertas = m.nevoa && (cols !== m.cols || lins !== m.lins) ? m.pecas.filter((p) => !this.casaAberta(p)) : [];

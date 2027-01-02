@@ -132,7 +132,8 @@
       this.e = estado;
       // Cópia importada pode ter sido mexida à mão.
       if (!VISUAIS.includes(estado.visual)) estado.visual = ""; if (!FUNDOS.includes(estado.mapa.fundo)) estado.mapa.fundo = "pergaminho";
-      if (!Cenarios.IDS.includes(estado.mapa.cenario)) estado.mapa.cenario = ""; if (!Cenarios.LUZES.includes(estado.mapa.luz)) estado.mapa.luz = "";
+      // Mesa de antes dos lugares em 3D, com jogo em andamento: continua só com o chão que o mestre escolheu, sem parede nova no meio das peças.
+      if (estado.mapa.cenario === undefined && (estado.mapa.pecas.length || !["pergaminho", "ladrilho", "concreto"].includes(estado.mapa.fundo))) estado.mapa.cenario = "liso"; if (!Cenarios.IDS.includes(estado.mapa.cenario)) estado.mapa.cenario = ""; if (!Cenarios.LUZES.includes(estado.mapa.luz)) estado.mapa.luz = "";
       this.agora = op.agora || (() => Date.now());
       this.rng = op.rng;
       // Mesas antigas nasciam com 20 x 15 casas, que deixavam faixas vazias na tela.

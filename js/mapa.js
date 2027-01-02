@@ -24,6 +24,10 @@
   }
   const T = () => raiz.Temas.cores; // cores e letras da época da mesa
 
+  // Móveis vistos de cima no mapa em 2D: que peça é, largura e fundo em casas, cor e forma.
+  const MAD = "rgba(112,68,34,.86)", FER = "rgba(120,132,134,.86)", PED = "rgba(128,126,122,.88)", PAN = "rgba(150,62,52,.84)";
+  const PLANTA = [[/tree_pine/, 1.7, 1.7, "rgba(74,96,36,.88)", "copa"], [/tree_dead/, 1.1, 1.1, "rgba(86,66,46,.8)", "copa"], [/crypt/, 3, 3.4, PED], [/coffin/, 0.8, 1.7, MAD], [/gravestone|gravemarker|c_grave_/, 0.62, 0.8, PED, "cruz"], [/table_long/, 1, 2, MAD], [/table_medium_long/, 1.5, 1, MAD], [/table_(medium|low)/, 1, 1, MAD], [/table_small/, 0.6, 0.6, MAD, "roda"], [/barrel|keg|s_tambor/, 0.7, 0.7, MAD, "roda"], [/crate|box|trunk|chest/, 0.9, 0.7, MAD], [/bed_double|s_cama/, 1.9, 2.1, PAN], [/bed/, 1, 1.9, PAN], [/couch/, 1.9, 0.8, PAN], [/armchair/, 0.9, 0.9, PAN], [/stool/, 0.36, 0.36, MAD, "roda"], [/chair/, 0.42, 0.42, MAD], [/cabinet|shelves|s_estante|s_relogio/, 1, 0.45, MAD], [/s_piano/, 1.6, 0.8, "rgba(34,24,20,.88)"], [/s_lareira/, 1.8, 0.7, PED], [/s_leito|s_mesa_cirurgia/, 0.9, 1.9, "rgba(206,214,208,.88)"], [/s_fogueira/, 1, 1, "rgba(206,96,26,.86)", "roda"], [/s_tronco/, 1.5, 0.4, MAD], [/s_barraca/, 1.9, 2.1, "rgba(168,142,92,.88)"], [/s_pedra|rubble|s_entulho/, 0.8, 0.8, PED, "copa"], [/s_balcao|s_escrivaninha/, 1.3, 0.7, MAD], [/s_(armario|arquivo|geladeira|fogao|gerador|gaveteiro|carrinho|pia)/, 0.9, 0.6, FER], [/pillar|column/, 0.7, 0.7, PED]];
+
   const PARADO = raiz.matchMedia("(prefers-reduced-motion: reduce)");
 
   // O 3D só vem quando alguém senta à mesa, para a capa abrir leve.
@@ -43,7 +47,7 @@
       this.imgs = new Map(); this.pontos = []; this.pintadas = new Map(); this.sujo = false; this.encaixado = false; this.anima = new Map(); this.tela = document.createElement("canvas"); // o terreno é sempre redesenhado na mesma tela: o iPhone demora a devolver a memória das que são trocadas
       this.eventos();
       new ResizeObserver(() => {
-        const w = this.w, h = this.h; this.ajustar(); if (this.v3) { this.v3.medir(this.w, this.h); return; }
+        const w = this.w, h = this.h; this.ajustar(); if (this.v3) { try { this.v3.medir(this.w, this.h); } catch (e) { this.sem3D(e); } return; }
         if (!this.encaixado || !w) this.chegar(); else if (this.w) { this.ox += (this.w - w) / 2; this.oy += (this.h - h) / 2; this.zoom(1); } // girou a tela: o meio continua no meio
         this.desenhar(); // já, e não no próximo quadro: mudar o tamanho apaga a tela, e o mapa piscaria preto
       }).observe(canvas);
@@ -56,17 +60,22 @@
     // ---------- 3D ----------
     static quer3D() { const u = new URLSearchParams(location.search).get("mapa"); return u ? u !== "2d" : guardado() !== "2d"; }
     async ligar3D() {
-      if (this.v3 || this.ligando) return !!this.v3; this.ligando = true; this.avisar("trazendo");
+      if (this.v3 || this.ligando) return !!this.v3; this.ligando = true; this.soltar(); this.avisar("trazendo");
       try {
-        if (typeof raiz.DecompressionStream !== "function") throw new Error("navegador antigo");
+        if (typeof raiz.DecompressionStream !== "function" || !raiz.WebGL2RenderingContext) { this.nunca3D = true; throw new Error("navegador antigo"); }
         await trazer3D(); const t = document.createElement("canvas"); t.className = "mundo"; t.setAttribute("aria-hidden", "true"); this.c.before(t);
-        try { const v = new raiz.Cena3D(this, t); await v.preparar(); this.v3 = v; } catch (e) { t.remove(); throw e; }
-        this.ajustar(); this.v3.medir(this.w, this.h); this.chBase = null; this.anima.clear(); if (this.m) this.dados(this.m, this.info); guardado("3d");
-      } catch (e) { console.warn("Mapa em 2D:", e.message); this.falhou3D = true; }
+        let v = null; try { v = new raiz.Cena3D(this, t); await v.preparar(); if (v.caiu) throw new Error("a placa de vídeo largou a cena"); this.v3 = v; } catch (e) { if (v) v.largar(); t.remove(); throw e; }
+        this.ajustar(); this.v3.medir(this.w, this.h); this.chBase = null; this.anima.clear(); if (this.m) this.dados(this.m, this.info); if (this.v3) { this.falhou3D = false; guardado("3d"); }
+      } catch (e) { console.warn("Mapa em 2D:", e.message); if (this.v3) this.sem3D(e); this.falhou3D = true; }
       this.ligando = false; this.avisar(this.v3 ? "3d" : "2d"); return !!this.v3;
     }
-    desligar3D(porEscolha) { if (porEscolha) guardado("2d"); if (!this.v3) return; const v = this.v3; this.v3 = null; v.largar(); v.c.remove(); v.r.dispose(); this.base = null; this.chBase = null; this.ajustar(); if (this.m) { this.dados(this.m, this.info); this.chegar(); } this.avisar("2d"); }
-    sem3D() { this.falhou3D = true; this.desligar3D(); } // a placa de vídeo largou a cena: segue em 2D, sem perder nada
+    desligar3D(porEscolha) { if (porEscolha) guardado("2d"); if (!this.v3) return; const v = this.v3; this.v3 = null; this.soltar(); try { v.largar(); } catch (e) { console.warn(e); } v.c.remove(); this.base = null; this.chBase = null; this.ajustar(); if (this.m) { this.dados(this.m, this.info); this.chegar(); } this.avisar("2d"); }
+    // A placa de vídeo largou a cena: segue em 2D, sem perder nada. Quando a pessoa volta para a página, tenta o 3D mais uma vez.
+    sem3D(e) {
+      if (!this.v3) return; if (e) console.warn("Mapa em 2D:", e); this.falhou3D = true; this.desligar3D(); this.tombos = (this.tombos || 0) + 1; if (this.tombos > 2 || this.volta) return;
+      this.volta = () => { if (document.hidden) return; document.removeEventListener("visibilitychange", this.volta); this.volta = null; if (this.m && Mapa.quer3D()) this.ligar3D(); }; document.addEventListener("visibilitychange", this.volta);
+    }
+    soltar() { this.arr = null; this.med = null; this.pan = null; this.alvo = null; this.pinca = null; this.roda = null; this.pintando = false; this.pintadas.clear(); this.demais = this.dedos.size > 0; } // trocou de modo no meio de um toque: o dedo só volta a valer depois de levantar
     avisar(q) { this.c.parentNode.classList.toggle("trazendo3d", q === "trazendo"); this.c.parentNode.classList.toggle("em3d", q === "3d"); if (this.op.modo) this.op.modo(q); }
 
     dados(m, info) {
@@ -75,7 +84,7 @@
       this.m = m; this.info = info;
       const ch = [m.fundo, m.imagem, m.cols, m.lins, m.grade, raiz.Cenarios.de(m, raiz.Temas.id)].join("|");
       if (ch !== this.chBase) { this.chBase = ch; this.base = null; }
-      if (this.v3) { try { if (!this.base) { this.fazerBase(); this.v3.novoChao(); } this.v3.dados(); } catch (e) { console.warn("Mapa em 2D:", e); this.sem3D(); return; } if (this.esperada) this.focarQuando(this.esperada); return; }
+      if (this.v3) { try { if (this.w !== this.c.clientWidth || this.h !== this.c.clientHeight) { this.ajustar(); this.v3.medir(this.w, this.h); } if (!this.base) { this.fazerBase(); this.v3.novoChao(); } this.v3.dados(); } catch (e) { this.sem3D(e); return; } if (this.esperada) this.focarQuando(this.esperada); return; }
       if (mudou) this.chegar(); else if (trocou && this.encaixado) this.zoom(1);
       if (this.esperada) this.focarQuando(this.esperada);
       this.pedir();
@@ -115,7 +124,7 @@
     }
     // Ao chegar, o quadriculado cobre a tela com casas boas para o dedo, no meio de quem já está no mapa.
     chegar() { if (this.v3) return this.m && this.v3.chegar(); if (this.m && this.w && this.h) this.olhar(Math.min(Math.max(this.menor(), 4), Math.max(this.cobrir(), Math.min(44, Math.max(34, Math.min(this.w, this.h) / 11)) / C))); }
-    esquecer() { this.m = null; if (this.v3) { this.v3.chLugar = null; this.v3.ultimaVez = undefined; this.v3.pronta = false; } this.encaixado = false; this.anima.clear(); this.esperada = null; this.pedir(); } // saiu da mesa: a próxima começa do zero
+    esquecer() { this.m = null; if (this.v3) { this.v3.chLugar = null; this.v3.ultimaVez = undefined; this.v3.pronta = false; this.v3.esvaziar(); } this.imgs.clear(); this.tombos = 0; this.encaixado = false; this.anima.clear(); this.esperada = null; this.pedir(); } // saiu da mesa: a próxima começa do zero
     encaixar() { if (this.v3) return this.m && this.v3.encaixar(); if (this.m && this.w && this.h) this.olhar(this.menor()); }
     zoom(f, x = this.w / 2, y = this.h / 2) {
       const n = Math.max(this.menor(), Math.min(4, this.esc * f)), k = n / this.esc;
@@ -133,14 +142,14 @@
         if (Math.max(Math.abs(x - x0), Math.abs(y - y0)) === r && x >= 0 && y >= 0 && x < m.cols && y < m.lins && !usadas.has(`${x},${y}`)) return { x, y };
       return { x: x0, y: y0 };
     }
-    pedir() { if (this.v3) { if (this.m) { if (!this.base) { this.fazerBase(); this.v3.novoChao(); } if (this.m.nevoa) this.v3.abrindo = true; this.v3.acordar(); } else this.x.clearRect(0, 0, this.c.width, this.c.height); return; } if (!this.sujo) { this.sujo = true; requestAnimationFrame(() => { this.sujo = false; this.desenhar(); }); } }
+    pedir() { if (this.v3) { try { if (this.m) { if (!this.base) { this.fazerBase(); this.v3.novoChao(); } if (this.m.nevoa) this.v3.abrindo = true; this.v3.acordar(); } else this.x.clearRect(0, 0, this.c.width, this.c.height); } catch (e) { this.sem3D(e); } return; } if (!this.sujo) { this.sujo = true; requestAnimationFrame(() => { this.sujo = false; this.desenhar(); }); } }
 
     imagem(id) {
       if (!id) return null;
       const i = this.imgs.get(id);
       if (i) return i.ok ? i.img : null;
       const e = { ok: false, img: new Image() }; this.imgs.set(id, e);
-      this.op.arquivo(id).then((a) => { e.img.onload = () => { e.ok = true; if (this.m && this.m.imagem === id) this.base = null; this.pedir(); }; e.img.src = a.url; }).catch(() => { setTimeout(() => { this.imgs.delete(id); this.pedir(); }, 5000); });
+      this.op.arquivo(id).then((a) => { e.img.onload = () => { e.ok = true; if (this.m && this.m.imagem === id) this.base = null; if (this.v3 && this.m) { try { this.v3.dados(); } catch (er) { this.sem3D(er); } } this.pedir(); }; e.img.src = a.url; }).catch(() => { setTimeout(() => { this.imgs.delete(id); this.pedir(); }, 5000); });
       return null;
     }
     fazerBase() {
@@ -169,7 +178,12 @@
     // No 2D o cenário vira planta baixa: paredes grossas, vãos das portas e a sombra dos móveis.
     planta(x, D, lugar) {
       x.save(); x.lineCap = "square"; for (const [cor, g] of [["rgba(0,0,0,.35)", 0.62], ["#26211f", 0.4], ["#6f675f", 0.24]]) { x.strokeStyle = cor; x.lineWidth = D * g; x.beginPath(); for (const m of lugar.muros) for (const d of m.t) { x.moveTo(m.x * D, m.y * D); x.lineTo((m.x + (d === "L" ? 1 : d === "O" ? -1 : 0)) * D, (m.y + (d === "S" ? 1 : d === "N" ? -1 : 0)) * D); } x.stroke(); }
-      x.fillStyle = "rgba(60,32,14,.34)"; for (const o of lugar.objetos) if (!o.alto && /table|crate|box|barrel|keg|bed|chest|cabinet|couch|coffin|crypt|grave|tree|s_(leito|mesa|estante|piano|lareira|armario|arquivo|escriv|balcao|fogueira|gerador|tambor|gaveteiro)/.test(o.n)) { x.beginPath(); x.arc(o.x * D, o.y * D, D * (/tree|crypt/.test(o.n) ? 0.8 : 0.42), 0, 7); x.fill(); }
+      x.lineJoin = "round"; for (const o of lugar.objetos) {
+        const f = !o.alto && PLANTA.find((q) => q[0].test(o.n)); if (!f) continue; const [, l, a, cor, forma] = f, w = l * D * o.s, h = a * D * o.s;
+        x.save(); x.translate(o.x * D, o.y * D); x.rotate(-o.g * Math.PI / 180); x.fillStyle = cor; x.strokeStyle = "rgba(20,10,4,.6)"; x.lineWidth = Math.max(1, D / 30); x.beginPath();
+        if (forma === "copa") for (let i = 0; i <= 18; i++) { const q = i / 18 * Math.PI * 2, r = w / 2 * (i % 2 ? 0.82 : 1); x.lineTo(Math.cos(q) * r, Math.sin(q) * r); } else if (forma === "roda") x.arc(0, 0, w / 2, 0, 7); else if (forma === "cruz") { const g = w * 0.16; x.rect(-g, -h / 2, 2 * g, h); x.rect(-w / 2, -h * 0.22, w, 2 * g); } else x.rect(-w / 2, -h / 2, w, h);
+        x.closePath(); x.stroke(); x.fill(); if (!forma) { x.strokeStyle = "rgba(255,240,210,.22)"; x.strokeRect(-w / 2 + D * 0.07, -h / 2 + D * 0.07, Math.max(1, w - D * 0.14), Math.max(1, h - D * 0.14)); } x.restore();
+      }
       x.restore();
     }
     aberta(x, y) { const k = `${x},${y}`; return this.pintadas.has(k) ? this.pintadas.get(k) : !!this.m.abertas[k]; }
@@ -179,11 +193,18 @@
       const x = this.x, v = this.v3, m = this.m; if (!v || !m) return; x.setTransform(this.d, 0, 0, this.d, 0, 0); x.clearRect(0, 0, this.w, this.h); const ref = v.tela(v.alvo.x, v.alvo.y), ref2 = v.tela(v.alvo.x + Math.cos(v.alvo.giro), v.alvo.y - Math.sin(v.alvo.giro)), s = Math.hypot(ref2[0] - ref[0], ref2[1] - ref[1]);
       if (this.arr && this.arr.mexeu) { const a = this.arr, cx = Math.round(a.x), cy = Math.round(a.y), q = [[0, 0], [a.tam, 0], [a.tam, a.tam], [0, a.tam]].map(([i, j]) => v.tela(cx + i, cy + j)); x.beginPath(); q.forEach((p, i) => (i ? x.lineTo(p[0], p[1]) : x.moveTo(p[0], p[1]))); x.closePath(); x.fillStyle = `rgba(${T().vez},.22)`; x.fill(); x.strokeStyle = `rgb(${T().vez})`; x.lineWidth = 2.5; x.stroke(); }
       const l = [...v.seres.values()].map((e) => { const t = e.p.tam / 2, g = e.g.position.y; return { e, pe: v.tela(e.x + t, e.y + t, g), topo: v.tela(e.x + t, e.y + t, g + (e.caido ? 1.05 : e.alto) * e.p.tam) }; }).filter((q) => q.pe[2] && q.pe[0] > -80 && q.pe[0] < this.w + 80 && q.topo[1] < this.h + 30 && q.pe[1] > -30).sort((a, b) => a.pe[1] - b.pe[1]);
-      for (const { e, topo } of l) {
-        const p = e.p; x.globalAlpha = e.fantasma ? 0.6 : 1; let y = topo[1] - 6; const larg = Math.max(34, Math.min(70, s * p.tam * 1.05));
+      // Nomes não se empilham: quem está na vez e quem está na frente escolhem primeiro; os outros sobem um pouco ou ficam só com a vida.
+      const tomados = this.w < 700 ? [[0, 0, 58, this.h * 0.62]] : [], vez = this.info.vez, bate = (a) => tomados.some((b) => a[0] < b[2] && a[2] > b[0] && a[1] < b[3] && a[3] > b[1]); x.font = `600 14.5px ${T().texto}`;
+      const notas = new Map(); for (const q of [...l].sort((a, b) => (b.e.p.fid && b.e.p.fid === vez) - (a.e.p.fid && a.e.p.fid === vez) || b.pe[1] - a.pe[1])) {
+        const p = q.e.p, max = Math.max(6, Math.floor(s * p.tam * 2 / 7)), t = (q.e.fantasma ? "◌ " : "") + p.nome, barra = p.vida && p.vida.max > 0, larg = Math.max(34, Math.min(70, s * p.tam * 1.05)), lb = barra ? larg : 0, na = p.fid && p.fid === vez, pega = this.arr && this.arr.id === p.id, lt = Math.max(lb, Math.min(x.measureText(t).width, max * 8) + 16); let y = q.topo[1] - 6, nome = s > 20 || pega || na;
+        const caixa = (yy, w, a) => [q.topo[0] - w / 2 - 1, yy - a, q.topo[0] + w / 2 + 1, yy]; if (nome) { let sobe = 0; while (sobe < 46 && bate(caixa(y - sobe, lt, barra ? 33 : 20))) sobe += 4; if (sobe < 46) y -= sobe; else if (!na && !pega) nome = false; }
+        if (!nome && barra) { let sobe = 0; while (sobe < 20 && bate(caixa(y - sobe, lb, 9))) sobe += 3; y -= sobe; } if (nome || barra) tomados.push(caixa(y, nome ? lt : lb, (nome ? 20 : 0) + (barra ? 13 : 0))); notas.set(q.e, { y, nome, max, t, larg, na });
+      }
+      for (const { e, topo } of [...l].sort((a, b) => notas.get(a.e).na - notas.get(b.e).na)) {
+        const n = notas.get(e), p = e.p; x.globalAlpha = e.fantasma ? 0.6 : 1; let y = n.y; const larg = n.larg;
         if (p.vida && p.vida.max > 0) { this.barra(p, topo[0], y - 6, larg, 6); y -= 13; }
-        if (s > 20 || (this.arr && this.arr.id === p.id)) { this.placa((e.fantasma ? "◌ " : "") + p.nome, topo[0], y - 9, Math.max(6, Math.floor(s * p.tam * 2 / 7))); }
-        const nc = (p.condicoes || []).length; if (nc) this.conta(nc, topo[0] + larg / 2 + 9, topo[1] - 9, 8); x.globalAlpha = 1;
+        if (n.nome) this.placa(n.t, topo[0], y - 9, n.max);
+        const nc = (p.condicoes || []).length; if (nc) this.conta(nc, topo[0] + larg / 2 + 9, n.y - 3, 8); x.globalAlpha = 1;
       }
       v.numeros = v.numeros.filter((n) => agora - n.t < 1300); for (const n of v.numeros) { const q = l.find((z) => z.e.p.id === n.id); if (!q) continue; const k = (agora - n.t) / 1300, f = Math.min(1, k * 7), g = 30 * (1.5 - 0.5 * f); x.globalAlpha = 1 - Math.max(0, k - 0.6) / 0.4; x.font = `700 ${g}px ${T().letreiro}`; x.textAlign = "center"; x.textBaseline = "middle"; x.lineJoin = "round"; x.lineWidth = 6; x.strokeStyle = "rgba(20,6,2,.9)"; const y = q.topo[1] - 50 - k * 34; x.strokeText(n.v, q.topo[0], y); x.fillStyle = n.bom ? "#9be08a" : "#ff6a4d"; x.fillText(n.v, q.topo[0], y); x.globalAlpha = 1; }
       const R = (a, b) => this.regua(a, b, s, (q) => v.tela(q[0], q[1], 0.05)); if (this.arr && this.arr.mexeu) R(this.arr.de, [Math.round(this.arr.x) + this.arr.tam / 2, Math.round(this.arr.y) + this.arr.tam / 2]); if (this.med) R(this.med.a, this.med.b);
@@ -323,7 +344,7 @@
       c.addEventListener("pointerdown", (e) => {
         if (!this.m) return;
         try { c.setPointerCapture(e.pointerId); } catch (_) { /* toque simulado */ }
-        const [px, py] = pos(e); this.dedos.set(e.pointerId, [px, py]); this.ini = [px, py]; this.andou = false;
+        const [px, py] = pos(e), extra = this.demais || this.dedos.size >= 2; this.dedos.set(e.pointerId, [px, py]); if (extra) { this.soltar(); return this.pedir(); } this.ini = [px, py]; this.andou = false; // palma ou terceiro dedo não mexe em nada
         if (this.dedos.size === 2) { this.arr = null; this.med = null; this.pintadas.clear(); this.pintando = false; this.alvo = null; this.pan = null; this.pinca = this.medidaPinca(); this.pedir(); return; }
         const q = this.casa(px, py);
         if (this.fer === "abrir" || this.fer === "cobrir") { this.pintando = true; return this.pintar(...q); }
@@ -337,7 +358,7 @@
       c.addEventListener("contextmenu", (e) => { if (this.v3) e.preventDefault(); });
       c.addEventListener("pointermove", (e) => {
         if (!this.dedos.has(e.pointerId)) return;
-        const [px, py] = pos(e); this.dedos.set(e.pointerId, [px, py]);
+        const [px, py] = pos(e); this.dedos.set(e.pointerId, [px, py]); if (this.demais) return;
         if (this.v3 && this.dedos.size === 2 && this.pinca) {
           // Dois dedos: abrem e fecham para aproximar, torcem para girar, deslizam para andar.
           const v = this.v3, n = this.medidaPinca(), a = this.pinca; let g = n.g - a.g; if (g > Math.PI) g -= 2 * Math.PI; if (g < -Math.PI) g += 2 * Math.PI; this.torce = (this.torce || 0) + g; if (Math.abs(this.torce) < 0.14) g = 0; // mão tremida não gira a mesa
@@ -355,7 +376,7 @@
         else if (this.pan) { this.ox = px - this.pan[0]; this.oy = py - this.pan[1]; this.prender(); this.pedir(); }
       });
       const fim = (e) => {
-        if (!this.dedos.delete(e.pointerId)) return;
+        if (!this.dedos.delete(e.pointerId)) return; if (this.demais) { if (!this.dedos.size) this.demais = false; return; }
         this.torce = 0; if (this.roda) { this.roda = null; return; }
         if (this.dedos.size) { this.pinca = null; this.pan = null; return; }
         const ok = e.type === "pointerup";
